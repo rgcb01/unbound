@@ -17,6 +17,7 @@
 - M1: deterministic injectable dice, D20 checks, modifiers, advantage and immutable roll log.
 - M2–M7: skills, resources, ancestries, origins, professions, traits, religion and star signs.
 - M8: playable narrative village, NPC dialogue, quest states, branching resolutions and consequences.
+- M8.1: branching original prologue (default start), alternate origin start, persistent escape and rescue consequences.
 - M9: inventory, equipment, weight, loot and trade.
 - M10: 2.5D orthographic board, miniatures, movement and terrain.
 - M11: turn-based combat, visible checks, enemy AI, basic magic and encounter integration.
@@ -94,3 +95,10 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Alderbridge is an original village with eight new connected scenes and five named NPCs. Its grain contract supports persuasion, a paid toll, stealth, evidence, latch repair or intimidation. No class is required. The village can be explored before accepting the quest.
 - World flags change available options, NPC trust is bounded from −3 to +3 and contributes a named modifier to social checks, and each one-time check is recorded. Failure leaves alternative routes open. A completed contract awards 20 coins once; price traits affect paid services, not authored rewards.
 - Version 9 saves migrate older worlds with neutral quest state. The adventure lab uses real transitions and fixed or random dice, including failure and claim-ready presets. Combat and item inventory remain future milestones.
+
+
+## M8.1 prologue
+- An original frontier detention and flood emergency opens new journeys by default. Select Free start to retain the origin-specific opening. Existing saves retain their location and progress.
+- Eight original scenes provide interrogation, unlocking restraints, rescue, evacuation, a supply room, water/road/tower routes and a safe fallback. Speech checks use trust, professions offer contextual routes, and amphibious characters can take an underwater exit. Failed checks may damage health or reduce trust but do not block all exits.
+- The prologue leads to the existing village, crossroads or shelter. Flags retain cleared papers, rescue, access, and exit decisions. Supplies and keys are provisional narrative state; inventory and actual combat come in M9–M11.
+- Save schema 10 adds prologue NPC trust while preserving older world state. Prologue lab has four reproducible presets and fixed or random dice.

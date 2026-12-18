@@ -6,8 +6,8 @@ import {traitCheck,timeContext,adjustedTravelTime,adjustedCosts,adjustedRecovery
 import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,type Deed,type FaithId} from './religion'
 import {signCheck,SIGNS,type SignId} from './constellation'
 import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
-export const SAVE_VERSION = 9
-export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store'] as const
+export const SAVE_VERSION = 10
+export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland'] as const
 export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
@@ -27,12 +27,12 @@ export interface Action extends Consequence {
   from?:SceneId; condition?:WorldCondition; label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;requiresProfession?:ProfessionId;requiresOrigin?:OriginId;coinCost?:number;activities?:readonly Activity[];requiresFaith?:boolean;dailyPrayer?:boolean;
   check?:{npc?:Npc;id:string;request:CheckRequest;skillId?:SkillId;contexts?:readonly CheckContext[];traitContexts?:readonly TraitContext[];outcomes:Record<Outcome,Consequence>}
 }
-export function newSession(name: string,heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[],deity:FaithId='none',sign:SignId='none'): Session {
+export function newSession(name: string,heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[],deity:FaithId='none',sign:SignId='none',start:'origin'|'prologue'='origin'): Session {
   const trimmed = name.trim()
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
   const character=createCharacter(heritage,background,traits,deity,sign)
   const origin=ORIGIN_DATA[background.origin]
-  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:origin.scene,journal:[origin.intro],rolls:[],character,world:createWorld()}
+  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a frontier garrison while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld()}
 }
 export function isAvailable(session:Session,action:Action):boolean {
   return (!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))

@@ -1,5 +1,5 @@
-export const FLAGS=['ledger','repairAdvice','trail','sidePassage','repairPassage','heardKeeper','suspicious'] as const
-export const NPCS=['ilen','bera','tavin','voss','ren'] as const
+export const FLAGS=['ledger','repairAdvice','trail','sidePassage','repairPassage','heardKeeper','suspicious','helpedMara','channelKnown','askedGuard','freedHands','clearedPapers','crisis','volunteered','rescuedWorker','maintenanceKey','usedSupplies','litBeacon','escapedRoad','escapedWater','escapedTower'] as const
+export const NPCS=['ilen','bera','tavin','voss','ren','mara','elric'] as const
 export const STAGES=['unknown','offered','accepted','completed'] as const
 export const RESOLUTIONS=['negotiated','paid','stealth','evidence','repair','intimidated'] as const
 export type Flag=typeof FLAGS[number]
@@ -10,7 +10,7 @@ export interface World {quest:Stage;resolution:Resolution|null;flags:readonly Fl
 export interface WorldCondition {all?:readonly Flag[];none?:readonly Flag[];stages?:readonly Stage[];resolved?:boolean}
 export interface WorldEffect {flags?:readonly Flag[];trust?:Partial<Record<Npc,number>>;quest?:Stage;resolution?:Resolution}
 export const REWARD=20
-export function createWorld():World{return {quest:'unknown',resolution:null,flags:[],trust:{ilen:0,bera:0,tavin:0,voss:0,ren:0}}}
+export function createWorld():World{return {quest:'unknown',resolution:null,flags:[],trust:{ilen:0,bera:0,tavin:0,voss:0,ren:0,mara:0,elric:0}}}
 export function matchesWorld(w:World,c?:WorldCondition):boolean{return !c||((!c.all||c.all.every(f=>w.flags.includes(f)))&&(!c.none||c.none.every(f=>!w.flags.includes(f)))&&(!c.stages||c.stages.includes(w.quest))&&(c.resolved===undefined||c.resolved===!!w.resolution))}
 export function changeWorld(w:World,e?:WorldEffect):{world:World;reward:number}{
  if(!e)return {world:w,reward:0}
