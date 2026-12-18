@@ -16,7 +16,7 @@ function migrate(x:unknown):Session|null {
     !SCENE_IDS.some(id=>id===s.scene)||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
   const rawVersion=(x as {version?:unknown}).version
   if(rawVersion===1)return {...s,version:SAVE_VERSION,world:createWorld(),rolls:[],character:createCharacter()} as Session
-  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==7&&rawVersion!==8&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
+  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==7&&rawVersion!==8&&rawVersion!==9&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
   const ids=new Set<string>()
   let lastMinute=0
   for(const r of s.rolls){
@@ -37,6 +37,7 @@ function migrate(x:unknown):Session|null {
   const celestial=s.character.celestial
   if([celestial.lastPowerDay,celestial.lastAttuneDay,celestial.chargeDay].some(d=>d!==null&&d>day))return null
   if(rawVersion===8)return {...s,version:SAVE_VERSION,world:createWorld()} as Session
+  if(rawVersion===9){const world=s.world?{...s.world,trust:{...s.world.trust,mara:0,elric:0}}:null;return isWorld(world)?{...s,version:SAVE_VERSION,world} as Session:null}
   return isWorld(s.world)?s as Session:null
 }
 export function loadSession(store:SaveStore):LoadResult {

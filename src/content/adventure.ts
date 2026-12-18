@@ -2,7 +2,7 @@ import type {Action,Consequence,SceneId} from '../engine/session'
 import type {Scene} from './demo'
 import type {World,Flag,Resolution} from '../engine/world'
 import type {SkillId} from '../engine/character'
-type Here=Exclude<SceneId,'crossroads'|'shelter'|'ridge'>
+type Here=Exclude<SceneId,'crossroads'|'shelter'|'ridge'|'holding'|'hearing'|'courtyard'|'infirmary'|'supply'|'sluice'|'watchtower'|'woodland'>
 const go=(destination:SceneId,label:string,minutes=5):Action=>({destination,label,minutes,entry:label,activities:['travel']})
 const act=(destination:SceneId,label:string,entry:string,extra:Partial<Action>={}):Action=>({destination,label,entry,minutes:5,...extra})
 const free={resolved:false} as const
