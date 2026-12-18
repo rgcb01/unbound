@@ -1,3 +1,4 @@
+import {archivePreset} from '../features/ArchiveLab'
 import {startEncounter,playCombat} from '../engine/session'
 import {newInventory} from '../engine/inventory'
 import {LEGACY_BACKGROUND} from '../engine/background'
@@ -17,12 +18,12 @@ describe('local save',()=>{
 })
 
 describe('save migration and roll integrity',()=>{
- it('loads M0 saves without losing progress',()=>{const s=store();const old={version:1,name:'Nara',minute:900,scene:'ridge',journal:['Past event']};s.setItem(SAVE_KEY,JSON.stringify(old));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:12,world:createWorld(),rolls:[],character:createCharacter(),inventory:newInventory(LEGACY_BACKGROUND)}})})
+ it('loads M0 saves without losing progress',()=>{const s=store();const old={version:1,name:'Nara',minute:900,scene:'ridge',journal:['Past event']};s.setItem(SAVE_KEY,JSON.stringify(old));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:13,world:createWorld(),rolls:[],character:createCharacter(),inventory:newInventory(LEGACY_BACKGROUND)}})})
  it('round trips the check log and rejects tampered totals',()=>{const s=store(),a=scenes.crossroads.actions.find(a=>a.check)!;const session=applyAction(newSession('Nara'),a,()=>12);saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session});s.setItem(SAVE_KEY,JSON.stringify({...session,rolls:session.rolls.map(r=>({...r,check:{...r.check,total:99}}))}));expect(loadSession(s).kind).toBe('error')})
 })
 
 describe('character save schema',()=>{
- it('migrates M1 saves retaining previous roll history',()=>{const s=store();const current=applyAction(newSession('Nara'),scenes.crossroads.actions.find(a=>a.check)!,()=>15);const {character:_,...old}=current;s.setItem(SAVE_KEY,JSON.stringify({...old,version:2}));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:12,world:createWorld(),character:createCharacter(),inventory:newInventory(LEGACY_BACKGROUND)}})})
+ it('migrates M1 saves retaining previous roll history',()=>{const s=store();const current=applyAction(newSession('Nara'),scenes.crossroads.actions.find(a=>a.check)!,()=>15);const {character:_,...old}=current;s.setItem(SAVE_KEY,JSON.stringify({...old,version:2}));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:13,world:createWorld(),character:createCharacter(),inventory:newInventory(LEGACY_BACKGROUND)}})})
  it('persists progression and rejects invalid character data',()=>{const s=store(),session=newSession('A'),advanced={...session,character:gainSkillXp(session.character,'speech',500)};saveSession(s,advanced);expect(loadSession(s)).toEqual({kind:'ok',session:advanced});s.setItem(SAVE_KEY,JSON.stringify({...advanced,character:{...advanced.character,level:99}}));expect(loadSession(s).kind).toBe('error')})
 })
 
@@ -61,3 +62,7 @@ it('rejects invalid inventory in current saves',()=>{const s=store(),session=new
 it('migrates v11 with existing inventory intact',()=>{const s=store(),session=newSession('A','orc',{origin:'prisoner',region:'sunlands',profession:'smith'});s.setItem(SAVE_KEY,JSON.stringify({...session,version:11}));expect(loadSession(s)).toEqual({kind:'ok',session})})
 
 it('round trips an encounter and rejects bad combat saves',()=>{const s=store();let n=0;let session=startEncounter({...newSession('A'),scene:'courtyard'},sides=>n++===0?sides:1);session=playCombat(session,{kind:'move',to:{x:1,y:7}});saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session});s.setItem(SAVE_KEY,JSON.stringify({...session,combat:{...session.combat,remaining:999}}));expect(loadSession(s).kind).toBe('error')})
+
+it('round trips the archive seal and validates quest item ownership',()=>{const s=store(),session=archivePreset('vault');saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session});const items={...session.inventory.items};delete items['Calibration seal'];s.setItem(SAVE_KEY,JSON.stringify({...session,inventory:{...session.inventory,items}}));expect(loadSession(s).kind).toBe('error')})
+it('persists archive combat on the correct board',()=>{const s=store();let n=0;const session=startEncounter(archivePreset('guard'),side=>n++===0?side:1);saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session})})
+it('migrates v12 inventory and active courtyard combat without resetting the encounter',()=>{const s=store();let n=0;const session=startEncounter({...newSession('A'),scene:'courtyard'},side=>n++===0?side:1);s.setItem(SAVE_KEY,JSON.stringify({...session,version:12}));expect(loadSession(s)).toEqual({kind:'ok',session})})

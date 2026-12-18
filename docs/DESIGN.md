@@ -126,3 +126,11 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Combat uses the same movement and line-of-sight engine as M10. NPCs route toward nearest reachable hostile adjacency and strike if able. Brace spends an action and stamina, lasts until next turn; potions and bandages use the action. No opportunity attacks or resource regeneration yet.
 - Victory permits recovering defeated opponents' guaranteed equipment within carry limits; withdrawal at south edge returns to narrative and locks the encounter; defeat is terminal. No forced fight. Combat log summaries persist in the journal on exit.
 - Save schema 12 persists active encounters, positions, resources, initiative, action state and loot; v11 inventory is retained. Combat lab tests weapon choices and deterministic/random dice without altering story saves.
+
+
+## M12 Silt Archive
+- An original eight-scene dungeon connected to Alderbridge. Ilen offers 35 coins for a calibration seal. Independent exploration can precede the contract and the existing courier quest remains independent.
+- Inspection corridor supports discovery/disarm, a slow safe crossing, or taking damage from a triggered trap. Scavenger hall permits negotiation, toll, stealth, tactical confrontation with a village scout, and a longer service bypass. Failed rolls never remove every route. The ruin tactical board is now an actual encounter; withdrawal at B6 locks the fight but leaves the bypass accessible.
+- A regulating-wheel puzzle uses an environmental clue (intake → reservoir → outlet), with wrong sequences and a smithing alternative. The vault has a real protected calibration seal and a secret coffer discoverable with a check or survey sketch. Loot caches have guaranteed contents plus trait-adjusted random loot.
+- Deliver the seal to the steward and collect the 35-coin reward once. Quest items cannot be sold or discarded, carrying capacity still applies, and save validation checks ownership against quest state.
+- Archive lab provides seven deterministic scenarios constructed via real narrative actions; combat and inventory reuse authoritative engine transitions. Save schema 13 retains v12 inventory and active encounters.

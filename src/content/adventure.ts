@@ -2,7 +2,7 @@ import type {Action,Consequence,SceneId} from '../engine/session'
 import type {Scene} from './demo'
 import type {World,Flag,Resolution} from '../engine/world'
 import type {SkillId} from '../engine/character'
-type Here=Exclude<SceneId,'crossroads'|'shelter'|'ridge'|'holding'|'hearing'|'courtyard'|'infirmary'|'supply'|'sluice'|'watchtower'|'woodland'>
+type Here=Exclude<SceneId,import('./archive').ArchiveScene|'crossroads'|'shelter'|'ridge'|'holding'|'hearing'|'courtyard'|'infirmary'|'supply'|'sluice'|'watchtower'|'woodland'>
 const go=(destination:SceneId,label:string,minutes=5):Action=>({destination,label,minutes,entry:label,activities:['travel']})
 const act=(destination:SceneId,label:string,entry:string,extra:Partial<Action>={}):Action=>({destination,label,entry,minutes:5,...extra})
 const free={resolved:false} as const
@@ -13,11 +13,15 @@ function test(here:Here,label:string,id:string,skillId:SkillId,dc:number,success
 }
 const scenesData:Record<Here,Scene>={
  village:{title:'Alderbridge',text:'A river village surrounds a mill and a stone well. The mill is quiet; villagers gather near the steward’s door.',describe:w=>w.resolution?'The courier has returned. Life is slowly returning to the mill.':'The mill is quiet. A notice asks for help with a missing grain delivery.',actions:[
-  go('steward','Visit the steward'),go('inn','Enter the Copper Kettle inn'),go('smithy','Visit the smithy'),go('eastRoad','Follow the east road',15),go('crossroads','Leave for the crossroads',20)]},
+  go('steward','Visit the steward'),go('archiveTrail','Follow the old floodway trail',20),go('inn','Enter the Copper Kettle inn'),go('smithy','Visit the smithy'),go('eastRoad','Follow the east road',15),go('crossroads','Leave for the crossroads',20)]},
  steward:{title:'Steward’s hall',speaker:'Ilen · village steward',text:'“A village has to eat. Our courier Ren has not returned with the grain.”',describe:w=>w.quest==='completed'?'“You have done Alderbridge a service. The mill is running again.”':w.resolution?'“Ren is safe. Come, let us settle the contract.”':w.quest==='accepted'?'“The old tollhouse is east of here. Please bring Ren home.”':'“Ren never arrived with our grain. I can offer twenty coins for a safe return.”',actions:[
   act('steward','Ask about the missing grain','Ilen offers a contract: recover the courier and grain.',{condition:{stages:['unknown']},world:{quest:'offered'}}),
   act('steward','Accept the contract','You agree to help Alderbridge.',{condition:{stages:['offered']},world:{quest:'accepted',trust:{ilen:1}}}),
   act('steward','Claim the reward','Ilen pays you twenty coins. The grain is delivered.',{condition:{stages:['accepted'],resolved:true},world:{quest:'completed',trust:{ilen:2}}}),
+  act('steward','Ask about the damaged floodgate','Ilen explains that the floodgate needs a calibration seal from the Silt Archive. Thirty-five coins are offered.',{condition:{none:['archiveOffered']},world:{flags:['archiveOffered']}}),
+  act('steward','Accept the floodgate contract','You agree to recover the seal.',{condition:{all:['archiveOffered'],none:['archiveAccepted']},world:{flags:['archiveAccepted']}}),
+  act('steward','Deliver the calibration seal','Ilen takes the seal for the engineers. The floodgate can be repaired.',{condition:{all:['archiveRecovered'],none:['archiveDelivered']},requiresItem:'Calibration seal',consumeItem:'Calibration seal',world:{flags:['archiveDelivered'],trust:{ilen:1}}}),
+  act('steward','Collect the floodgate payment','Ilen pays thirty-five coins for the recovered seal.',{condition:{all:['archiveAccepted','archiveDelivered'],none:['archiveClaimed']},world:{flags:['archiveClaimed']}}),
   go('village','Return to the village square')]},
  inn:{title:'The Copper Kettle',speaker:'Bera · innkeeper',text:'“Take a seat, traveler. There is always news along the river.”',actions:[
   act('inn','Ask Bera about Ren’s delivery','Bera shows you a duplicate ledger: the toll was paid already.',{condition:not('ledger'),world:{flags:['ledger'],trust:{bera:1}}}),
