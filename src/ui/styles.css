@@ -42,3 +42,8 @@ select{font:inherit;background:#111612;color:inherit;border:1px solid #575d50;pa
 .combat-order>div{flex:1;min-width:120px;border:1px solid #46503e;border-top:3px solid #849bb0;background:#171c17;padding:.55rem;display:grid;gap:.15rem}
 .combat-order>div.player{border-top-color:#d4c49b}.combat-order>div.enemy{border-top-color:#a75f55}.combat-order>div.active{outline:1px solid #dfc68d}.combat-order>div.fallen{opacity:.45}.combat-order small{font-size:.75rem;color:#bfc4b8}
 .combat-history{max-height:380px;overflow:auto;display:grid;gap:.5rem}.combat-history article{border-bottom:1px solid #46503e;padding:.4rem .6rem}.combat-history article p{margin:.2rem 0}.combat-history .check-result{max-width:480px}
+.journey-progress{margin:.1rem 0 1.5rem;padding:.8rem .9rem;border:1px solid #46503e;background:#171c17}
+.journey-progress-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.82rem;color:#dac69a}
+.journey-progress-head small{color:#aeb4a6}.journey-progress p{margin:.55rem 0 0;font-size:.85rem}
+.journey-track{display:flex;gap:4px;margin:.55rem 0}.journey-track span{height:4px;flex:1;background:#454b43}.journey-track .done{background:#91ab75}.journey-track .current{background:#d9bd85}
+.journey-summary{border:1px solid #8e825f;padding:1.2rem;margin:1rem 0 1.6rem;background:#242d22}.journey-summary p{margin:.6rem 0}.journey-summary dl{display:grid;gap:.35rem;margin:1rem 0 0}.journey-summary dl div{display:flex;justify-content:space-between;gap:1rem;font-size:.85rem}.journey-summary dd{margin:0;color:#d9c89e;text-align:right}

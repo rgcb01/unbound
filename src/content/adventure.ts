@@ -18,6 +18,7 @@ const scenesData:Record<Here,Scene>={
   act('steward','Ask about the missing grain','Ilen offers a contract: recover the courier and grain.',{condition:{stages:['unknown']},world:{quest:'offered'}}),
   act('steward','Accept the contract','You agree to help Alderbridge.',{condition:{stages:['offered']},world:{quest:'accepted',trust:{ilen:1}}}),
   act('steward','Claim the reward','Ilen pays you twenty coins. The grain is delivered.',{condition:{stages:['accepted'],resolved:true},world:{quest:'completed',trust:{ilen:2}}}),
+  act('steward','Report the garrison flood','Ilen listens to your account. The floodworks upstream have failed; the Silt Archive may hold the calibration seal needed to repair them.',{condition:{all:['crisis'],none:['reportedFlood','archiveOffered']},world:{flags:['reportedFlood','archiveOffered'],trust:{ilen:1}}}),
   act('steward','Ask about the damaged floodgate','Ilen explains that the floodgate needs a calibration seal from the Silt Archive. Thirty-five coins are offered.',{condition:{none:['archiveOffered']},world:{flags:['archiveOffered']}}),
   act('steward','Accept the floodgate contract','You agree to recover the seal.',{condition:{all:['archiveOffered'],none:['archiveAccepted']},world:{flags:['archiveAccepted']}}),
   act('steward','Deliver the calibration seal','Ilen takes the seal for the engineers. The floodgate can be repaired.',{condition:{all:['archiveRecovered'],none:['archiveDelivered']},requiresItem:'Calibration seal',consumeItem:'Calibration seal',world:{flags:['archiveDelivered'],trust:{ilen:1}}}),

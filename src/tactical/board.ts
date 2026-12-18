@@ -36,6 +36,10 @@ export const BOARDS=[
  define('wood','River clearing',[
   'gggggggggg','ggwggmgggg','ggwggg#ggg','ggwggg#ggg','ggggmg#ggg','ggggmgcggg','gggggggggg','gggggggggg'
  ],[unit('player','Traveler','player',1,6),unit('ally','Scout','ally',2,6),unit('enemy','Rival','enemy',8,1),unit('enemy2','Sentinel','enemy',8,4)])
+,
+ define('sanctum','Pressure chamber',[
+  '##########','#........#','#..c..c..#','#..^^^...#','#..^^^...#','#..r..r..#','#........#','##########'
+ ],[unit('player','Traveler','player',1,6),unit('enemy','Bronze sentinel','enemy',5,3),unit('enemy2','Relay automaton','enemy',7,2)])
 ] as const
 export function key(p:Point){return p.x+','+p.y}
 export const same=(a:Point,b:Point)=>a.x===b.x&&a.y===b.y

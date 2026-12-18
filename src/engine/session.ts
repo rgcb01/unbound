@@ -8,7 +8,7 @@ import {signCheck,SIGNS,type SignId} from './constellation'
 import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
 import {newInventory,openCache,takeLoot,equip,removeItem,trade,useItem,addItem,ITEMS,CONTAINERS,type Inventory,type ContainerId,type ShopId} from './inventory'
 import {createBattle,battleAction,type Combat,type CombatAction} from '../tactical/combat'
-export const SAVE_VERSION = 13
+export const SAVE_VERSION = 14
 export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland','archiveTrail','archiveEntry','archiveTrap','archiveHall','archiveTunnel','archiveDoor','archiveVault','archiveSecret'] as const
 export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
@@ -103,6 +103,7 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
     if(consequence.damage)character=applyDamage(character,consequence.damage.type,consequence.damage.amount)
     const resolved=resolveDeed(character,consequence.deed??action.deed,minute,consequence.entry)
     const first=changeWorld(session.world,action.world),next=changeWorld(first.world,consequence.world)
+    if(consequence.destination==='village')next.world=changeWorld(next.world,{flags:['reachedVillage']}).world
     if(consequence.grantItem)inventory=addItem(inventory,consequence.grantItem,character.traits)
     if(consequence.consumeItem)inventory=removeItem(inventory,consequence.consumeItem)
     return {...session,inventory,world:next.world,character:changeCoins(resolved.character,first.reward+next.reward),scene:consequence.destination,minute,journal:[...session.journal,resolved.entry],rolls:[...session.rolls,{actor:session.name,actionId:action.check.id,minute,check}]}
@@ -111,6 +112,7 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
   if(action.damage)character=applyDamage(character,action.damage.type,action.damage.amount)
   const resolved=resolveDeed(character,action.deed,minute,action.entry)
   const next=changeWorld(session.world,action.world)
+  if(action.destination==='village')next.world=changeWorld(next.world,{flags:['reachedVillage']}).world
   return {...session,inventory,world:next.world,character:changeCoins(resolved.character,next.reward),scene:action.destination,minute,journal:[...session.journal,resolved.entry]}
 }
 export function clock(minute: number): string {
@@ -136,11 +138,11 @@ export function inventoryAction(s:Session,a:InventoryAction,source?:RandomSource
  return {...s,inventory,character,journal:[...s.journal,entry],minute:s.minute+(a.kind==='search'?5:1)}
 }
 
-export function canStartEncounter(s:Session){return !s.combat&&s.character.resources.health.current>0&&(s.scene==='courtyard'&&!s.world.flags.some(f=>f==='skirmishWon'||f==='skirmishRetreated')||s.scene==='archiveHall'&&!s.world.flags.some(f=>f==='archiveGuardParley'||f==='archiveGuardSneak'||f==='archiveGuardDefeated'||f==='archiveGuardRetreated'))}
+export function canStartEncounter(s:Session){return !s.combat&&s.character.resources.health.current>0&&(s.scene==='courtyard'&&!s.world.flags.some(f=>f==='skirmishWon'||f==='skirmishRetreated')||s.scene==='archiveHall'&&!s.world.flags.some(f=>f==='archiveGuardParley'||f==='archiveGuardSneak'||f==='archiveGuardDefeated'||f==='archiveGuardRetreated')||s.scene==='archiveVault'&&!s.world.flags.some(f=>f==='wardenDormant'||f==='wardenDefeated'||f==='wardenRetreated'||f==='archiveRecovered'))}
 export function startEncounter(s:Session,source?:RandomSource):Session{
  if(!canStartEncounter(s))throw Error('Encounter unavailable.')
- const result=createBattle(s.character,s.inventory,s.name,s.scene==='archiveHall'?'ruin':'yard',source,s.minute)
- return {...s,...result,journal:[...s.journal,s.scene==='archiveHall'?'You join a village scout to confront the archive scavengers.':'You stand with the evacuation guard against two raiders.']}
+ const result=createBattle(s.character,s.inventory,s.name,s.scene==='archiveVault'?'sanctum':s.scene==='archiveHall'?'ruin':'yard',source,s.minute)
+ return {...s,...result,journal:[...s.journal,s.scene==='archiveVault'?'You challenge the bronze sentinel and its relay automaton.':s.scene==='archiveHall'?'You join a village scout to confront the archive scavengers.':'You stand with the evacuation guard against two raiders.']}
 }
 export function playCombat(s:Session,a:CombatAction,source?:RandomSource):Session{
  if(!s.combat)throw Error('No encounter.')
@@ -150,7 +152,7 @@ export function playCombat(s:Session,a:CombatAction,source?:RandomSource):Sessio
 export function finishEncounter(s:Session):Session{
  if(!s.combat||!['won','retreated'].includes(s.combat.status))throw Error('Encounter is not complete.')
  const {combat,...rest}=s,won=combat.status==='won'
- const archive=s.scene==='archiveHall'
- const world=changeWorld(s.world,{flags:[archive?(won?'archiveGuardDefeated':'archiveGuardRetreated'):(won?'skirmishWon':'skirmishRetreated')],trust:won?(archive?{ilen:1}:{elric:1}):undefined}).world
- return {...rest,world,minute:s.minute+Math.max(1,combat.round),journal:[...s.journal,...combat.log.map(l=>l.text+(l.check?' · D20 '+l.check.kept+' = '+l.check.total+' vs DC '+l.check.request.dc:'')+(l.damageFace!==undefined?' · D6 '+l.damageFace:'')),archive?(won?'The archive scavengers are defeated. The inner door is accessible.':'You withdrew from the archive scavengers. The service tunnel remains open.'):(won?'You defended the evacuation and defeated the raiders.':'You withdrew from the raiders.')]}
+ const archive=s.scene==='archiveHall',sanctum=s.scene==='archiveVault'
+ const world=changeWorld(s.world,{flags:[sanctum?(won?'wardenDefeated':'wardenRetreated'):archive?(won?'archiveGuardDefeated':'archiveGuardRetreated'):(won?'skirmishWon':'skirmishRetreated')],trust:won?(sanctum||archive?{ilen:1}:{elric:1}):undefined}).world
+ return {...rest,world,minute:s.minute+Math.max(1,combat.round),journal:[...s.journal,...combat.log.map(l=>l.text+(l.check?' · D20 '+l.check.kept+' = '+l.check.total+' vs DC '+l.check.request.dc:'')+(l.damageFace!==undefined?' · D6 '+l.damageFace:'')),sanctum?(won?'The bronze sentinel is destroyed. The seal is accessible.':'You withdraw from the sentinel. Its pressure valve is still accessible.'):archive?(won?'The archive scavengers are defeated. The inner door is accessible.':'You withdrew from the archive scavengers. The service tunnel remains open.'):(won?'You defended the evacuation and defeated the raiders.':'You withdrew from the raiders.')]}
 }
