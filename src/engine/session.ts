@@ -5,8 +5,10 @@ import {LEGACY_BACKGROUND,ORIGIN_DATA,backgroundCheck,type Background,type Profe
 import {traitCheck,timeContext,adjustedTravelTime,adjustedCosts,adjustedRecovery,adjustedPrice,type TraitId,type TraitContext,type Activity} from './traits'
 import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,type Deed,type FaithId} from './religion'
 import {signCheck,SIGNS,type SignId} from './constellation'
-export const SAVE_VERSION = 8
-export type SceneId = 'crossroads' | 'shelter' | 'ridge'
+import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
+export const SAVE_VERSION = 9
+export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store'] as const
+export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
 }
@@ -18,21 +20,22 @@ export interface Session {
   journal: string[]
   rolls: readonly RollRecord[]
   character: Character
+  world:World
 }
-interface Consequence {destination:SceneId;entry:string;effects?:ResourceChanges;deed?:Deed;damage?:{type:DamageType;amount:number}}
+export interface Consequence {world?:WorldEffect;destination:SceneId;entry:string;effects?:ResourceChanges;deed?:Deed;damage?:{type:DamageType;amount:number}}
 export interface Action extends Consequence {
-  label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;requiresProfession?:ProfessionId;requiresOrigin?:OriginId;coinCost?:number;activities?:readonly Activity[];requiresFaith?:boolean;dailyPrayer?:boolean;
-  check?:{id:string;request:CheckRequest;skillId?:SkillId;contexts?:readonly CheckContext[];traitContexts?:readonly TraitContext[];outcomes:Record<Outcome,Consequence>}
+  from?:SceneId; condition?:WorldCondition; label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;requiresProfession?:ProfessionId;requiresOrigin?:OriginId;coinCost?:number;activities?:readonly Activity[];requiresFaith?:boolean;dailyPrayer?:boolean;
+  check?:{npc?:Npc;id:string;request:CheckRequest;skillId?:SkillId;contexts?:readonly CheckContext[];traitContexts?:readonly TraitContext[];outcomes:Record<Outcome,Consequence>}
 }
 export function newSession(name: string,heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[],deity:FaithId='none',sign:SignId='none'): Session {
   const trimmed = name.trim()
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
   const character=createCharacter(heritage,background,traits,deity,sign)
   const origin=ORIGIN_DATA[background.origin]
-  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:origin.scene,journal:[origin.intro],rolls:[],character}
+  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:origin.scene,journal:[origin.intro],rolls:[],character,world:createWorld()}
 }
 export function isAvailable(session:Session,action:Action):boolean {
-  return (!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
+  return (!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
 }
 export function actionCosts(session:Session,action:Action){
   const traits=session.character.traits
@@ -79,7 +82,8 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
   const minute=session.minute+costs.minutes
   if(action.check){
     const skill=action.check.skillId
-    const request=skill?withSkillModifier(character,skill,action.check.request):action.check.request
+    const base=action.check.npc?{...action.check.request,modifiers:[...action.check.request.modifiers,{label:"NPC trust",value:session.world.trust[action.check.npc]}]}:action.check.request
+    const request=skill?withSkillModifier(character,skill,base):base
     const identityRequest=backgroundCheck(character.background,contextualCheck(character.heritage,request,action.check.contexts),action.check.contexts)
     const contexts=[...action.check.contexts??[],...action.check.traitContexts??[],timeContext(session.minute),'solo'] as const
     const stellar=signCheck(character.celestial,religiousCheck(character.faith,traitCheck(character.traits,identityRequest,contexts),contexts),contexts,session.minute)
@@ -90,12 +94,14 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
     character=adjustResources(character,adjustedRecovery(character.traits,consequence.effects,action.activities))
     if(consequence.damage)character=applyDamage(character,consequence.damage.type,consequence.damage.amount)
     const resolved=resolveDeed(character,consequence.deed??action.deed,minute,consequence.entry)
-    return {...session,character:resolved.character,scene:consequence.destination,minute,journal:[...session.journal,resolved.entry],rolls:[...session.rolls,{actor:session.name,actionId:action.check.id,minute,check}]}
+    const first=changeWorld(session.world,action.world),next=changeWorld(first.world,consequence.world)
+    return {...session,world:next.world,character:changeCoins(resolved.character,first.reward+next.reward),scene:consequence.destination,minute,journal:[...session.journal,resolved.entry],rolls:[...session.rolls,{actor:session.name,actionId:action.check.id,minute,check}]}
   }
   character=adjustResources(character,adjustedRecovery(character.traits,action.effects,action.activities))
   if(action.damage)character=applyDamage(character,action.damage.type,action.damage.amount)
   const resolved=resolveDeed(character,action.deed,minute,action.entry)
-  return {...session,character:resolved.character,scene:action.destination,minute,journal:[...session.journal,resolved.entry]}
+  const next=changeWorld(session.world,action.world)
+  return {...session,world:next.world,character:changeCoins(resolved.character,next.reward),scene:action.destination,minute,journal:[...session.journal,resolved.entry]}
 }
 export function clock(minute: number): string {
   const day = Math.floor(minute/1440)+1

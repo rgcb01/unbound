@@ -15,12 +15,13 @@
 ## Roadmap
 - M0: repository, build, menu, save, session lab and CI.
 - M1: deterministic injectable dice, D20 checks, modifiers, advantage and immutable roll log.
-- M2–M8: skills, health/stamina/magic, ancestries, origins, professions, trade-off traits, religion, birth signs, personal ambitions.
-- M9–M11: inventory, equipment, loot, magic and reusable contextual actions with explicit targets and prerequisites.
-- M12–M15: dialogue, NPC memory, relationships, travel, time and survival.
-- M16–M19: orthographic board and miniatures, movement, turn resolution, AI, companions and encounters.
-- M20–M23: economy, justice, factions, crafting and properties.
-- M24–M26: original open campaign, authoring tools and optional AI intent interpretation.
+- M2–M7: skills, resources, ancestries, origins, professions, traits, religion and star signs.
+- M8: playable narrative village, NPC dialogue, quest states, branching resolutions and consequences.
+- M9: inventory, equipment, weight, loot and trade.
+- M10: 2.5D orthographic board, miniatures, movement and terrain.
+- M11: turn-based combat, visible checks, enemy AI, basic magic and encounter integration.
+- M12: first complete adventure with exploration, dialogue, combat alternatives, loot and return.
+- Later: personal ambitions, generalized action targets, survival, companions, economy, justice, factions, crafting, properties, campaign authoring and optional AI intent interpretation.
 
 Traits can confer benefits and costs (e.g. extra carrying capacity in exchange for lower random loot); authored rewards and actual carried equipment are distinct from random loot. Religion has theological principles, favor, practices and restrictions. Personal ambitions can evolve without ending the campaign.
 
@@ -87,3 +88,9 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Daily powers are immediate bounded restoration or a charged bonus (+2 or +3) to the next matching check before the in-world day ends. The charge is consumed by the first eligible check regardless of result and is recorded as a named modifier. A check uses the day at action start; mismatched checks do not consume the charge. Restoration refuses activation when all relevant resources are full.
 - A ridge standing marker permits one attunement change per day, including renunciation. Changing clears any charge and preserves the last power-use day across signs. Current resources are clamped to the new maxima; increasing maxima never heals. Prior earned increases are retained.
 - Save schema 8 preserves M0–M6 state with neutral celestial attunement and persists usage, charges and change cooldowns. The constellation laboratory compares all 13 profiles and simulates damage/resource spending, power activation, checks, day advancement and attunement without altering the journey.
+
+
+## M8 narrative policy
+- Alderbridge is an original village with eight new connected scenes and five named NPCs. Its grain contract supports persuasion, a paid toll, stealth, evidence, latch repair or intimidation. No class is required. The village can be explored before accepting the quest.
+- World flags change available options, NPC trust is bounded from −3 to +3 and contributes a named modifier to social checks, and each one-time check is recorded. Failure leaves alternative routes open. A completed contract awards 20 coins once; price traits affect paid services, not authored rewards.
+- Version 9 saves migrate older worlds with neutral quest state. The adventure lab uses real transitions and fixed or random dice, including failure and claim-ready presets. Combat and item inventory remain future milestones.
