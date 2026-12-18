@@ -318,7 +318,7 @@ test('prologue combat saves an encounter, lets the player withdraw and returns t
  await page.getByRole('button',{name:/Defend the evacuees/}).click()
  const panel=page.getByRole('region',{name:'Combat encounter'})
  await expect(panel.getByRole('heading',{name:'Raider skirmish'})).toBeVisible()
- await expect(panel.getByText(/Initiative /)).toHaveCount(4)
+ await expect(panel.getByText(/^Initiative [0-9]/)).toHaveCount(4)
  await panel.getByLabel('Combat target').selectOption('1,7')
  await panel.getByRole('button',{name:'Move to B8'}).click()
  await page.reload()
