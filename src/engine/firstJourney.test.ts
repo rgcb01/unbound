@@ -1,11 +1,24 @@
 import {describe,it,expect} from 'vitest'
 import {slicePreset,journeyProgress} from '../features/FirstJourney'
 import {scenes} from '../content/demo'
-import {applyAction,startEncounter,playCombat,finishEncounter,canStartEncounter,type Session} from './session'
+import {applyAction,storyCheckPreview,startEncounter,playCombat,finishEncounter,canStartEncounter,type Session} from './session'
 import {combatBlocked} from '../tactical/combat'
 import {saveSession,loadSession} from '../storage/save'
 const step=(s:Session,label:string,face=20)=>applyAction(s,scenes[s.scene].actions.find(a=>a.label===label)!,()=>face)
 describe('First journey vertical slice',()=>{
+ it('narrative check previews match the check that actually rolls and never mutate the session',()=>{
+  const s=step(slicePreset('start'),'Attend the hearing')
+  const action=scenes[s.scene].actions.find(a=>a.label==='Explain your origin and ask for release')!,before=JSON.stringify(s)
+  const p=storyCheckPreview(s,action)!
+  let hits=0
+  for(let face=1;face<=20;face++){
+   const result=applyAction(s,action,()=>face).rolls.at(-1)!.check
+   expect(result.request).toEqual(p.request)
+   if(['success','critical-success'].includes(result.outcome))hits++
+  }
+  expect(p.success).toBeCloseTo(hits/20);expect(JSON.stringify(s)).toBe(before)
+  expect(storyCheckPreview(applyAction(s,action,()=>20),action)).toBeNull()
+ })
  it('connects detention, village, final encounter and paid contract with real actions',()=>{
   expect(journeyProgress(slicePreset('start')).step).toBe(0)
   const village=slicePreset('village')

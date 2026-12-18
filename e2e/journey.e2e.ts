@@ -379,3 +379,17 @@ test('complete first journey from detention through the archive and payment',asy
  await lab.getByRole('button',{name:'Collect the floodgate payment'}).click()
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound.session.v1')!))).toEqual(saved)
 })
+
+test('combat laboratory previews a sentinel attack without touching the save',async({page})=>{
+ await page.goto('/')
+ await page.getByRole('button',{name:'Laboratory',exact:true}).click()
+ const lab=page.getByRole('region',{name:'Combat laboratory'})
+ await lab.getByLabel('Encounter',{exact:true}).selectOption('sanctum')
+ const panel=lab.getByRole('region',{name:'Combat encounter'})
+ await expect(panel.getByRole('heading',{name:'Bronze sentinel'})).toBeVisible()
+ await panel.getByRole('button',{name:'Select Bronze sentinel',exact:true}).click()
+ await expect(panel.getByRole('button',{name:'Select Bronze sentinel',exact:true})).toHaveAttribute('aria-pressed','true')
+ await expect(panel.getByText(/D20 .* vs DC /)).toHaveCount(2)
+ await expect(panel.getByText(/Hit .*% · critical .*%/)).toHaveCount(2)
+ expect(await page.evaluate(()=>localStorage.getItem('unbound.session.v1'))).toBeNull()
+})

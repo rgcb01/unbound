@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {createBattle,battleAction,combatBlocked,isCombat,current,type Battle} from './combat'
+import {createBattle,battleAction,combatBlocked,isCombat,current,attackPreview,type Battle} from './combat'
 import {newSession,startEncounter,playCombat,finishEncounter,isAvailable} from '../engine/session'
 import {DEFAULT_BACKGROUND} from '../engine/background'
 import {addItem,equip} from '../engine/inventory'
@@ -10,6 +10,28 @@ const max=(sides:number)=>sides
 describe('tactical combat',()=>{
  it('rolls initiative for all sides and validates initial state',()=>{const b=init();expect(current(b.combat).id).toBe('player');expect(b.combat.initiative.map(i=>i.face)).toEqual([20,1,1,1]);expect(isCombat(b.combat,b.character,b.inventory)).toBe(true)})
  it('enforces range, spends stamina, applies damage, and limits actions',()=>{const b=adjacent(init());expect(combatBlocked(b,{kind:'attack',target:'enemy2'})).toBeTruthy();const r=battleAction(b,{kind:'attack',target:'enemy'},max);expect(r.character.resources.stamina.current).toBe(b.character.resources.stamina.current-5);expect(r.combat.fighters.find(u=>u.id==='enemy')!.hp).toBe(2);expect(r.combat.log.at(-1)?.damageFace).toBe(6);expect(r.combat.log.at(-1)?.check?.kept).toBe(20);expect(()=>battleAction(r,{kind:'attack',target:'enemy'},max)).toThrow()})
+ it('preview exactly predicts all 20 attack faces and does not consume resources',()=>{
+  const b=adjacent(init()),action={kind:'attack' as const,target:'enemy'},before=JSON.stringify(b)
+  const p=attackPreview(b,action)
+  expect(p.blocked).toBeUndefined();expect(p.cost).toBe(5);expect(p.distance).toBe(1);expect(p.check?.sight).toBe(true)
+  let hits=0,crits=0
+  for(let face=1;face<=20;face++){
+   let n=0;const r=battleAction(b,action,sides=>n++===0?face:sides)
+   const l=r.combat.log.at(-1)!;expect(l.check?.request).toEqual(p.check?.request)
+   if(l.damage){hits++;expect(l.damage).toBeLessThanOrEqual(p.check!.criticalMax)}
+   if(l.check?.outcome==='critical-success')crits++
+  }
+  expect(p.check?.hit).toBeCloseTo(hits/20);expect(p.check?.critical).toBeCloseTo(crits/20)
+  expect(JSON.stringify(b)).toBe(before)
+ })
+ it('previews brace, armor, range and spent actions without claiming they are legal',()=>{
+  const b=adjacent(init()),a={kind:'attack' as const,target:'enemy'},base=attackPreview(b,a)
+  const braced={...b,combat:{...b.combat,fighters:b.combat.fighters.map(u=>u.id==='enemy'?{...u,guard:true}:u)}}
+  const p=attackPreview(braced,a);expect(p.check!.request.dc).toBe(base.check!.request.dc+2);expect(p.check!.damageMax).toBe(base.check!.damageMax-2)
+  expect(attackPreview(init(),a).blocked).toBeTruthy()
+  expect(attackPreview(battleAction(b,a,max),a).blocked).toBe('Action already spent.')
+  const magic=attackPreview(b,{kind:'bolt',target:'enemy'});expect(magic.cost).toBe(15);expect(magic.range).toBe(5)
+ })
  it('a failed attack spends resources and logs dice without damage',()=>{const b=adjacent(init()),r=battleAction(b,{kind:'attack',target:'enemy'},()=>1);expect(r.combat.fighters.find(u=>u.id==='enemy')!.hp).toBe(18);expect(r.combat.log.at(-1)?.check?.outcome).toBe('critical-failure');expect(r.combat.acted).toBe(true)})
  it('uses actual gear, bow ammo and arcane spell costs',()=>{let b=adjacent(init('Hunting bow'));expect(combatBlocked(b,{kind:'attack',target:'enemy'})).toBe('No ammunition.');b={...b,inventory:addItem(b.inventory,'Arrow bundle',[])};const r=battleAction(b,{kind:'attack',target:'enemy'},max);expect(r.inventory.items.Arrow).toBe(4);expect(r.inventory.items['Arrow bundle']).toBeUndefined();const m=battleAction(b,{kind:'bolt',target:'enemy'},max);expect(m.character.resources.magicka.current).toBe(b.character.resources.magicka.current-15)})
  it('shows enemy and ally dice after a player end turn',()=>{let b=adjacent(init());b=battleAction(b,{kind:'end'},max);expect(current(b.combat).id).toBe('player');expect(b.combat.round).toBe(2);expect(b.combat.log.some(l=>l.text.includes('Looting raider')&&l.check)).toBe(true);expect(b.combat.fighters.find(u=>u.id==='player')!.hp).toBe(b.character.resources.health.current);expect(isCombat(b.combat,b.character,b.inventory)).toBe(true)})

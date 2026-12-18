@@ -1,4 +1,4 @@
-import {performCheck,type CheckRequest,type CheckResult,type Outcome,type RandomSource} from './dice'
+import {performCheck,probabilities,modifierTotal,type CheckRequest,type CheckResult,type Outcome,type RandomSource} from './dice'
 import {createCharacter,activateCelestial,attuneCharacter,changeCoins,applyDamage,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
 import {contextualCheck,hasCapability,type HeritageId,type CheckContext,type Capability,type DamageType} from './ancestry'
 import {LEGACY_BACKGROUND,ORIGIN_DATA,backgroundCheck,type Background,type ProfessionId,type OriginId} from './background'
@@ -76,6 +76,19 @@ export function changeConstellation(session:Session,sign:SignId):Session{
  const character=attuneCharacter(session.character,sign,session.minute)
  return {...session,character,journal:[...session.journal,sign==='none'?'You release your stellar attunement.':`You attune to ${SIGNS[sign].name}.`]}
 }
+function prepareStoryCheck(session:Session,check:NonNullable<Action['check']>,character:Character){
+ const base=check.npc?{...check.request,modifiers:[...check.request.modifiers,{label:'NPC trust',value:session.world.trust[check.npc]}]}:check.request
+ const request=check.skillId?withSkillModifier(character,check.skillId,base):base
+ const identityRequest=backgroundCheck(character.background,contextualCheck(character.heritage,request,check.contexts),check.contexts)
+ const contexts=[...check.contexts??[],...check.traitContexts??[],timeContext(session.minute),'solo'] as const
+ return signCheck(character.celestial,religiousCheck(character.faith,traitCheck(character.traits,identityRequest,contexts),contexts),contexts,session.minute)
+}
+export function storyCheckPreview(session:Session,action:Action){
+ if(!action.check||!isAvailable(session,action)||blockedReason(session,action))return null
+ const costs=actionCosts(session,action),character=adjustResources(changeCoins(session.character,-costs.coins),costs.resources)
+ const {request}=prepareStoryCheck(session,action.check,character),odds=probabilities(request)
+ return {request,bonus:modifierTotal(request.modifiers),success:odds.success+odds['critical-success'],partial:odds.partial}
+}
 export function applyAction(session: Session, action: Action,source?:RandomSource): Session {
   if (!Number.isSafeInteger(action.minutes) || action.minutes < 0 || !Number.isSafeInteger(session.minute + action.minutes)) throw new Error('Invalid time cost.')
   const costs=actionCosts(session,action)
@@ -90,11 +103,7 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
   if(action.consumeItem)inventory=removeItem(inventory,action.consumeItem)
   if(action.check){
     const skill=action.check.skillId
-    const base=action.check.npc?{...action.check.request,modifiers:[...action.check.request.modifiers,{label:"NPC trust",value:session.world.trust[action.check.npc]}]}:action.check.request
-    const request=skill?withSkillModifier(character,skill,base):base
-    const identityRequest=backgroundCheck(character.background,contextualCheck(character.heritage,request,action.check.contexts),action.check.contexts)
-    const contexts=[...action.check.contexts??[],...action.check.traitContexts??[],timeContext(session.minute),'solo'] as const
-    const stellar=signCheck(character.celestial,religiousCheck(character.faith,traitCheck(character.traits,identityRequest,contexts),contexts),contexts,session.minute)
+    const stellar=prepareStoryCheck(session,action.check,character)
     const check=performCheck(stellar.request,source)
     character={...character,celestial:stellar.celestial}
     const consequence=action.check.outcomes[check.outcome]
