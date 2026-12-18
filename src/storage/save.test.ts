@@ -13,11 +13,16 @@ describe('local save',()=>{
 })
 
 describe('save migration and roll integrity',()=>{
- it('loads M0 saves without losing progress',()=>{const s=store();const old={version:1,name:'Nara',minute:900,scene:'ridge',journal:['Past event']};s.setItem(SAVE_KEY,JSON.stringify(old));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:3,rolls:[],character:createCharacter()}})})
+ it('loads M0 saves without losing progress',()=>{const s=store();const old={version:1,name:'Nara',minute:900,scene:'ridge',journal:['Past event']};s.setItem(SAVE_KEY,JSON.stringify(old));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:4,rolls:[],character:createCharacter()}})})
  it('round trips the check log and rejects tampered totals',()=>{const s=store(),a=scenes.crossroads.actions.find(a=>a.check)!;const session=applyAction(newSession('Nara'),a,()=>12);saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session});s.setItem(SAVE_KEY,JSON.stringify({...session,rolls:session.rolls.map(r=>({...r,check:{...r.check,total:99}}))}));expect(loadSession(s).kind).toBe('error')})
 })
 
 describe('character save schema',()=>{
- it('migrates M1 saves retaining previous roll history',()=>{const s=store();const current=applyAction(newSession('Nara'),scenes.crossroads.actions.find(a=>a.check)!,()=>15);const {character:_,...old}=current;s.setItem(SAVE_KEY,JSON.stringify({...old,version:2}));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:3,character:createCharacter()}})})
+ it('migrates M1 saves retaining previous roll history',()=>{const s=store();const current=applyAction(newSession('Nara'),scenes.crossroads.actions.find(a=>a.check)!,()=>15);const {character:_,...old}=current;s.setItem(SAVE_KEY,JSON.stringify({...old,version:2}));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:4,character:createCharacter()}})})
  it('persists progression and rejects invalid character data',()=>{const s=store(),session=newSession('A'),advanced={...session,character:gainSkillXp(session.character,'speech',500)};saveSession(s,advanced);expect(loadSession(s)).toEqual({kind:'ok',session:advanced});s.setItem(SAVE_KEY,JSON.stringify({...advanced,character:{...advanced.character,level:99}}));expect(loadSession(s).kind).toBe('error')})
+})
+
+describe('ancestry save migration',()=>{
+ it('retains M2 progression as a neutral legacy character without adding bonuses',()=>{const s=store(),session=newSession('A'),advanced=gainSkillXp(session.character,'speech',500);const {heritage:_,...oldCharacter}=advanced;s.setItem(SAVE_KEY,JSON.stringify({...session,version:3,character:oldCharacter}));expect(loadSession(s)).toEqual({kind:'ok',session:{...session,character:advanced}})})
+ it('retains a selected ancestry and its base stats across reload',()=>{const s=store(),session=newSession('A','orc');saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session})})
 })

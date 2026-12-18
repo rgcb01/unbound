@@ -1,3 +1,4 @@
+import {HERITAGES} from '../engine/ancestry'
 import {useState} from 'react'
 import {SKILLS,SKILL_GROUPS,RESOURCE_IDS,createCharacter,gainSkillXp,skillModifier,skillTier,xpToNext,xpToLevel,adjustResources,increaseResource,withSkillModifier,experienceForOutcome,type Character,type SkillId,type ResourceId} from '../engine/character'
 import {performCheck,probabilities,type CheckResult} from '../engine/dice'
@@ -5,7 +6,7 @@ import {CheckDisplay} from './DiceLab'
 const resourceNames:Record<ResourceId,string>={health:'Health',stamina:'Stamina',magicka:'Magicka'}
 const signed=(n:number)=>n>=0?`+${n}`:String(n)
 export function CharacterPanel({character,onIncrease,expanded=false}:{character:Character;onIncrease:(id:ResourceId)=>void;expanded?:boolean}){
- return <section className="character-panel" aria-label="Character sheet"><div className="level-line"><strong>Level {character.level}</strong><small>{character.levelXp}/{xpToLevel(character.level)} rank advances</small></div>
+ return <section className="character-panel" aria-label="Character sheet"><p className="heritage-name">{HERITAGES[character.heritage].name}</p><div className="level-line"><strong>Level {character.level}</strong><small>{character.levelXp}/{xpToLevel(character.level)} rank advances</small></div>
  <progress aria-label="Level progress" value={character.levelXp} max={xpToLevel(character.level)}/>
  <div className="resources">{RESOURCE_IDS.map(id=>{const r=character.resources[id];return <div key={id} className={'resource '+id}><div><span>{resourceNames[id]}</span><span>{r.current} / {r.max}</span></div><progress aria-label={resourceNames[id]} value={r.current} max={r.max}/></div>})}</div>
  {character.pendingIncreases>0&&<div className="level-allocation"><strong>{character.pendingIncreases} resource increase{character.pendingIncreases>1?'s':''} available</strong><div className="resource-actions">{RESOURCE_IDS.map(id=><button key={id} onClick={()=>onIncrease(id)}>+10 {resourceNames[id]}</button>)}</div></div>}

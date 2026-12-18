@@ -5,13 +5,14 @@ export const scenes: Record<SceneId,Scene> = {
     {label:'Follow the lantern towards the shelter.',destination:'shelter',minutes:15,entry:'You followed the lantern to an empty shelter.'},
     {label:'Climb the ridge to survey the valley.',destination:'ridge',minutes:25,resources:{stamina:-20},entry:'You climbed the ridge and surveyed the valley.'},
     {label:'Search the ground for signs of recent travelers.',destination:'crossroads',minutes:10,entry:'You searched the roadside.',
-      check:{id:'crossroads.tracks',skillId:'sneak',request:{skill:'Perception',dc:13,mode:'normal',modifiers:[{label:'Clear daylight',value:2}],allowPartial:true},outcomes:{
+      check:{id:'crossroads.tracks',skillId:'sneak',contexts:['wilderness'],request:{skill:'Perception',dc:13,mode:'normal',modifiers:[{label:'Clear daylight',value:2}],allowPartial:true},outcomes:{
         'critical-success':{destination:'crossroads',entry:'You discover fresh footprints and a fallen supply tag marking the shelter.'},
         success:{destination:'crossroads',entry:'You find fresh footprints leading towards the shelter.'},
         partial:{destination:'crossroads',entry:'You find faint footprints, but cannot tell which way they lead.'},
         failure:{destination:'crossroads',entry:'The ground reveals nothing useful.'},
         'critical-failure':{destination:'crossroads',entry:'Loose earth gives way beneath your boots. You lose the trail entirely.',effects:{health:-5}}
       }}},
+    {label:'Swim beneath the submerged arch to the shelter.',requires:'waterBreathing',destination:'shelter',minutes:5,resources:{stamina:-10},entry:'You slip beneath the submerged arch and emerge beside the shelter.'},
     {label:'Wait and listen to the forest.',destination:'crossroads',minutes:5,entry:'You waited. The wind moved through the trees.'}]},
   shelter:{title:'The wayside shelter',text:'An empty stone shelter stands beside the road. A dry bench offers a moment of respite. No one appears to be here.',actions:[
     {label:'Rest on the bench.',destination:'shelter',minutes:30,effects:{health:5,stamina:30,magicka:20},entry:'You rested for half an hour.'},
@@ -22,8 +23,10 @@ export const scenes: Record<SceneId,Scene> = {
       failure:{destination:'shelter',entry:'The rusted lock refuses to move.'},
       'critical-failure':{destination:'shelter',entry:'The rusted mechanism binds firmly.'}
     }}},
+    {label:'Survey the unlit recess without a lantern.',requires:'lowLightVision',destination:'shelter',minutes:5,entry:'Your eyes adjust to the dark; you notice a weathered trail marker.'},
     {label:'Return to the crossroads.',destination:'crossroads',minutes:15,entry:'You returned to the crossroads.'}]},
   ridge:{title:'The overlooking ridge',text:'The valley opens beneath you. A river winds between distant hills. For now, the path ends among loose stones.',actions:[
+    {label:'Test the wind on the exposed ledge.',destination:'ridge',minutes:10,entry:'The icy wind bites at your exposed skin.',damage:{type:'frost',amount:10}},
     {label:'Take a moment to observe the landscape.',destination:'ridge',minutes:10,entry:'You paused to observe the valley.'},
     {label:'Descend to the crossroads.',destination:'crossroads',minutes:25,entry:'You descended to the crossroads.'}]}
 }
