@@ -1,11 +1,17 @@
 import {describe,it,expect} from 'vitest'
-import {newSession} from '../engine/session'
+import {newSession,applyAction} from '../engine/session'
+import {scenes} from '../content/demo'
 import {loadSession,saveSession,SAVE_KEY,type SaveStore} from './save'
 const store=():SaveStore=>{const map=new Map<string,string>();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>{map.set(k,v)},removeItem:k=>{map.delete(k)}}}
 describe('local save',()=>{
  it('reports missing saves',()=>expect(loadSession(store())).toEqual({kind:'empty'}))
  it('round trips a session',()=>{const s=store(),session=newSession('Nara');saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session})})
  it('rejects malformed JSON',()=>{const s=store();s.setItem(SAVE_KEY,'{');expect(loadSession(s).kind).toBe('error')})
- it('rejects unknown versions and scenes',()=>{const s=store();for(const patch of [{version:2},{scene:'unknown'}]){s.setItem(SAVE_KEY,JSON.stringify({...newSession('Nara'),...patch}));expect(loadSession(s).kind).toBe('error')}})
+ it('rejects unknown versions and scenes',()=>{const s=store();for(const patch of [{version:99},{scene:'unknown'}]){s.setItem(SAVE_KEY,JSON.stringify({...newSession('Nara'),...patch}));expect(loadSession(s).kind).toBe('error')}})
  it('reports storage access failure',()=>expect(loadSession({...store(),getItem:()=>{throw Error('blocked')}}).kind).toBe('error'))
+})
+
+describe('save migration and roll integrity',()=>{
+ it('loads M0 saves without losing progress',()=>{const s=store();const old={version:1,name:'Nara',minute:900,scene:'ridge',journal:['Past event']};s.setItem(SAVE_KEY,JSON.stringify(old));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:2,rolls:[]}})})
+ it('round trips the check log and rejects tampered totals',()=>{const s=store(),a=scenes.crossroads.actions.find(a=>a.check)!;const session=applyAction(newSession('Nara'),a,()=>12);saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session});s.setItem(SAVE_KEY,JSON.stringify({...session,rolls:session.rolls.map(r=>({...r,check:{...r.check,total:99}}))}));expect(loadSession(s).kind).toBe('error')})
 })

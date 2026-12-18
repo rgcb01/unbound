@@ -1,24 +1,35 @@
 import {SAVE_VERSION, type Session} from '../engine/session'
+import {isCheckResult} from '../engine/dice'
+// Keep the original storage key to migrate M0 saves in place.
 export const SAVE_KEY = 'unbound.session.v1'
 export interface SaveStore {getItem(key:string):string|null;setItem(key:string,value:string):void;removeItem(key:string):void}
 export type LoadResult = {kind:'empty'}|{kind:'ok';session:Session}|{kind:'error';message:string}
-function isSession(x:unknown): x is Session {
-  if (typeof x!=='object'||x===null) return false
-  const s=x as Partial<Session>
-  return s.version===SAVE_VERSION && typeof s.name==='string' && !!s.name.trim() && s.name.length<=48 &&
-    typeof s.minute==='number' && Number.isSafeInteger(s.minute) && s.minute>=0 &&
-    (s.scene==='crossroads'||s.scene==='shelter'||s.scene==='ridge') &&
-    Array.isArray(s.journal) && s.journal.every(v=>typeof v==='string')
+function migrate(x:unknown):Session|null {
+  if(typeof x!=='object'||x===null)return null
+  const s=x as Partial<Session>&{version?:number}
+  if(typeof s.name!=='string'||!s.name.trim()||s.name.length>48||typeof s.minute!=='number'||!Number.isSafeInteger(s.minute)||s.minute<0||
+    !['crossroads','shelter','ridge'].includes(s.scene??'')||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
+  const rawVersion=(x as {version?:unknown}).version
+  if(rawVersion===1)return {...s,version:SAVE_VERSION,rolls:[]} as Session
+  if(rawVersion!==SAVE_VERSION||!Array.isArray(s.rolls))return null
+  const ids=new Set<string>()
+  let lastMinute=0
+  for(const r of s.rolls){
+    if(!r||typeof r.actionId!=='string'||!r.actionId.trim()||ids.has(r.actionId)||typeof r.actor!=='string'||!r.actor.trim()||!Number.isSafeInteger(r.minute)||r.minute<lastMinute||r.minute>s.minute||!isCheckResult(r.check))return null
+    ids.add(r.actionId);lastMinute=r.minute
+  }
+  return s as Session
 }
 export function loadSession(store:SaveStore):LoadResult {
   try {
     const raw=store.getItem(SAVE_KEY)
     if(raw===null)return {kind:'empty'}
     const data:unknown=JSON.parse(raw)
-    return isSession(data)?{kind:'ok',session:data}:{kind:'error',message:'This save is invalid or uses an unsupported version.'}
+    const session=migrate(data)
+    return session?{kind:'ok',session}:{kind:'error',message:'This save is invalid or uses an unsupported version.'}
   }catch{return {kind:'error',message:'Unable to read the local save.'}}
 }
 export function saveSession(store:SaveStore,session:Session):void {
-  if(!isSession(session))throw new Error('Invalid session.')
+  if(session.version!==SAVE_VERSION||!migrate(session))throw new Error('Invalid session.')
   store.setItem(SAVE_KEY,JSON.stringify(session))
 }

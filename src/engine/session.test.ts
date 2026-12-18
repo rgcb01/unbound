@@ -8,3 +8,15 @@ describe('session',()=>{
   it('formats day boundaries',()=>expect(clock(1440)).toBe('Day 2 · 00:00'))
   it('rejects negative time',()=>expect(()=>applyAction(newSession('A'),{...scenes.crossroads.actions[0],minutes:-1})).toThrow())
 })
+describe('checked narrative actions',()=>{
+ const action=scenes.crossroads.actions.find(a=>a.check)!
+ it('records a visible roll, time and distinct success/failure consequences',()=>{
+  const original=newSession('A')
+  const a=applyAction(original,action,()=>20), b=applyAction(original,action,()=>1)
+  expect(a.rolls[0]).toMatchObject({actor:'A',actionId:'crossroads.tracks',minute:490,check:{outcome:'critical-success',faces:[20]}})
+  expect(b.rolls[0].check.outcome).toBe('critical-failure')
+  expect(a.journal.at(-1)).not.toBe(b.journal.at(-1))
+  expect(original.rolls).toHaveLength(0)
+ })
+ it('prevents rerolling a resolved story opportunity',()=>{const s=applyAction(newSession('A'),action,()=>1);expect(()=>applyAction(s,action,()=>20)).toThrow()})
+})
