@@ -1,0 +1,14 @@
+import {describe,expect,it} from 'vitest'
+import {BOARDS,TERRAIN,active,cellName,createTactical,inside,key,lineOfSight,move,nextRound,reachable,same,sightCells,stepCost,targetCover,tileAt,type Point,type TacticalState} from './board'
+const at=(x:number,y:number):Point=>({x,y})
+const relocate=(s:TacticalState,p:Point):TacticalState=>({...s,units:s.units.map(u=>u.id==='player'?{...u,position:p}:u)})
+describe('tactical board',()=>{
+ it('all deployed units occupy distinct passable cells',()=>{for(const b of BOARDS){expect(b.tiles).toHaveLength(b.width*b.height);expect(new Set(b.units.map(u=>key(u.position))).size).toBe(b.units.length);for(const u of b.units){expect(inside(b,u.position)).toBe(true);expect(TERRAIN[tileAt(b,u.position).terrain].blocked).toBe(false)}}})
+ it('uses four-way movement, not diagonal or occupied moves',()=>{const s=createTactical();expect(stepCost(s,at(1,6),at(0,6))).toBe(1);expect(stepCost(s,at(1,6),at(0,5))).toBe(Infinity);expect(stepCost(s,at(1,6),at(2,6))).toBe(Infinity);expect(reachable(s).has(key(at(2,6)))).toBe(false);expect(()=>move(s,at(2,6))).toThrow()})
+ it('routes around walls and refuses expensive destinations beyond budget',()=>{const s=relocate(createTactical(),at(1,2));expect(reachable(s).has(key(at(3,2)))).toBe(false);const p=reachable(s,7).get(key(at(3,2)))!;expect(p.cost).toBe(6);expect(p.points.every(x=>!TERRAIN[tileAt(s.board,x).terrain].blocked)).toBe(true)})
+ it('charges rubble and upward movement extra, descends normally',()=>{const s=createTactical();expect(stepCost(s,at(4,3),at(5,3))).toBe(2);expect(stepCost(s,at(9,5),at(8,5))).toBe(2);expect(stepCost(s,at(8,5),at(9,5))).toBe(1)})
+ it('moves immutably, spends exact costs and replenishes each round',()=>{const s=createTactical(),next=move(s,at(0,6));expect(cellName(active(next).position)).toBe('A7');expect(next.remaining).toBe(4);expect(active(s).position).toEqual(at(1,6));expect(nextRound(next).remaining).toBe(5);expect(nextRound(next).round).toBe(2)})
+ it('Acrobat grants one additional movement point',()=>{expect(createTactical(BOARDS[0],['acrobat']).maximum).toBe(6)})
+ it('walls occlude, crates give cover, diagonal corner cannot be shot through',()=>{const b=BOARDS[0];expect(lineOfSight(b,at(1,2),at(3,2))).toBe(false);expect(lineOfSight(b,at(1,0),at(3,0))).toBe(true);expect(lineOfSight(b,at(1,0),at(2,2))).toBe(false);expect(targetCover(b,at(4,1),at(7,1))).toBe(true);expect(lineOfSight(b,at(4,1),at(7,1))).toBe(true);expect(targetCover(b,at(9,1),at(7,1))).toBe(false)})
+ it('produces deterministic valid paths and sight endpoints',()=>{for(const b of BOARDS){const s=createTactical(b);for(const p of reachable(s).values()){expect(p.cost).toBe(p.points.slice(1).reduce((n,to,i)=>n+stepCost(s,p.points[i],to),0));expect(same(p.points[0],active(s).position)).toBe(true)}const ray=sightCells(at(0,0),at(4,3));expect(ray[0]).toEqual(at(0,0));expect(ray.at(-1)).toEqual(at(4,3));expect(ray.every(p=>inside(b,p))).toBe(true)}})
+})

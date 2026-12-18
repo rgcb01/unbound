@@ -15,3 +15,25 @@ select{font:inherit;background:#111612;color:inherit;border:1px solid #575d50;pa
 .item-actions{display:flex;gap:.3rem;flex-wrap:wrap}
 .item-actions button,.item-row button{padding:.3rem .5rem;font-size:.8rem}
 .inventory-source{margin-top:1rem}
+.tactical-lab{margin-top:3rem;padding-top:2rem;border-top:1px solid #505b48}
+.tactical-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.tactical-heading p{margin:.25rem 0}
+.tactical-controls{display:flex;align-items:end;gap:1rem;flex-wrap:wrap;margin:1.2rem 0}
+.tactical-controls label{font-size:.8rem;color:#c2c6ba;display:grid;gap:.3rem}
+.tactical-controls .check-label{display:flex;align-items:center;gap:.4rem;align-self:center}
+.tactical-controls input{width:auto}
+.camera-controls{display:flex;gap:.3rem;flex-wrap:wrap;margin-left:auto}
+.camera-controls button{padding:.45rem .7rem;min-width:2.3rem;text-align:center}
+.tactical-layout{display:grid;grid-template-columns:minmax(0,1fr) 235px;gap:.85rem}
+.tactical-viewport{min-width:0;border:1px solid #46503e;background:#171b18}
+.tactical-canvas{width:100%;height:clamp(340px,48vw,590px);cursor:crosshair;overflow:hidden}
+.tactical-canvas canvas{display:block;width:100%;height:100%}
+.tactical-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:.8rem;padding:.75rem;border-top:1px solid #46503e;font-size:.75rem;color:#bfc4b8}
+.tactical-legend span{display:flex;align-items:center;gap:.35rem}.tactical-legend i{width:.65rem;height:.65rem;display:inline-block;border-radius:50%}
+.legend-player{background:#d4c49b}.legend-ally{background:#849bb0}.legend-enemy{background:#a75f55}.legend-move{background:#88baa2}.legend-path{background:#eece8e}
+.tactical-inspector{display:grid;align-content:start;gap:.55rem;border:1px solid #46503e;padding:.9rem;background:#171c17}
+.tactical-inspector h3,.tactical-inspector p{margin:0}.tactical-inspector .eyebrow{margin:0}.tactical-inspector .tactical-move{font-size:1.25rem;color:#e1d4b3}
+.tactical-inspector label{display:grid;gap:.25rem;font-size:.8rem}.tile-inspector{border:1px solid #46503e;padding:.65rem;font-size:.85rem}
+.tile-inspector p{margin:.35rem 0}.tactical-inspector button{text-align:center;padding:.55rem}
+.board-fallback{display:grid;gap:2px;padding:5px}.board-fallback button{aspect-ratio:1;padding:0;text-align:center;font-size:.7rem;color:#111;background:#aaa}.board-fallback .reachable{box-shadow:inset 0 0 0 2px #9de0be}.board-fallback button[aria-pressed=true]{outline:2px solid #fff0ad;z-index:1}
+@media(max-width:780px){.tactical-layout{grid-template-columns:1fr}.camera-controls{margin-left:0}.tactical-canvas{height:380px}}
