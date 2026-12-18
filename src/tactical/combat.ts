@@ -43,7 +43,7 @@ function conclude(b:Battle):Battle{
 export function createBattle(character:Character,inventory:Inventory,name:string,boardId='yard',source:RandomSource=randomFace,minute=480):Battle{
  if(character.resources.health.current<=0)throw Error('You cannot fight with zero health.')
  const b=BOARDS.find(x=>x.id===boardId);if(!b)throw Error('Unknown battlefield.')
- const fighters:Fighter[]=b.units.map(u=>({...u,name:u.id==='player'?name:u.id==='ally'?'Evacuation guard':u.id==='enemy'?'Looting raider':'Raider lookout',hp:u.id==='player'?character.resources.health.current:u.faction==='ally'?26:18,maxHp:u.id==='player'?character.resources.health.max:u.faction==='ally'?26:18,armor:u.id==='player'?armor(inventory):u.faction==='ally'?2:1,guard:false}))
+ const fighters:Fighter[]=b.units.map(u=>({...u,name:u.id==='player'?name:u.id==='ally'?(boardId==='ruin'?'Village scout':'Evacuation guard'):u.id==='enemy'?(boardId==='ruin'?'Archive scavenger':'Looting raider'):(boardId==='ruin'?'Archive lookout':'Raider lookout'),hp:u.id==='player'?character.resources.health.current:u.faction==='ally'?26:18,maxHp:u.id==='player'?character.resources.health.max:u.faction==='ally'?26:18,armor:u.id==='player'?armor(inventory):u.faction==='ally'?2:1,guard:false}))
  const initiative=fighters.map(u=>{const face=rollDice(20,1,[],source).faces[0],bonus=u.id==='player'?skillModifier(character.skills.sneak.rank):0;return {id:u.id,face,bonus,total:face+bonus}}).sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id))
  const combat:Combat={boardId,fighters,initiative,turn:0,round:1,remaining:budget(fighters.find(u=>u.id===initiative[0].id)!,character),acted:false,status:'active',log:[{text:'Initiative rolled. The encounter begins.'}],loot:{}}
  return runNpcTurns({combat,character,inventory},source,minute)
@@ -58,7 +58,7 @@ export function combatBlocked(b:Battle,a:CombatAction):string|undefined{
  if(c.status!=='active'||current(c).id!=='player')return 'It is not your turn.'
  if(a.kind==='move')return (reachable(combatBoard(c,b.character)).get(key(a.to))?.cost??0)>0?undefined:'Unreachable destination.'
  if(a.kind==='end')return
- if(a.kind==='retreat')return player(c).position.y===combatBoard(c,b.character).board.height-1?undefined:'Reach the southern edge to withdraw.'
+ if(a.kind==='retreat')return (c.boardId==='ruin'?player(c).position.x===1&&player(c).position.y===5:player(c).position.y===combatBoard(c,b.character).board.height-1)?undefined:c.boardId==='ruin'?'Reach the entrance at B6 to withdraw.':'Reach the southern edge to withdraw.'
  if(c.acted)return 'Action already spent.'
  if(a.kind==='attack'){
   const w=weapon(b.inventory)

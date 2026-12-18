@@ -1,4 +1,5 @@
 import type { Action, SceneId } from '../engine/session'
+import {archiveScenes} from './archive'
 import {prologueScenes} from './prologue'
 import {adventureScenes} from './adventure'
 import type {World} from '../engine/world'
@@ -6,6 +7,7 @@ export interface Scene { title:string; text:string; actions:Action[]; speaker?:s
 export const scenes: Record<SceneId,Scene> = {
   ...adventureScenes,
   ...prologueScenes,
+  ...archiveScenes,
   crossroads:{title:'The old crossroads',text:'A cold wind sweeps through the pines. The road divides beside a weathered milestone. A lantern glows in a distant shelter, and a narrow trail climbs towards the ridge.',actions:[
     {label:'Follow the lantern towards the shelter.',activities:['travel'],deed:'travel',destination:'shelter',minutes:15,entry:'You followed the lantern to an empty shelter.'},
     {label:'Climb the ridge to survey the valley.',activities:['travel'],deed:'travel',destination:'ridge',minutes:25,resources:{stamina:-20},entry:'You climbed the ridge and surveyed the valley.'},

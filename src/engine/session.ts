@@ -6,10 +6,10 @@ import {traitCheck,timeContext,adjustedTravelTime,adjustedCosts,adjustedRecovery
 import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,type Deed,type FaithId} from './religion'
 import {signCheck,SIGNS,type SignId} from './constellation'
 import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
-import {newInventory,openCache,takeLoot,equip,removeItem,trade,useItem,CONTAINERS,type Inventory,type ContainerId,type ShopId} from './inventory'
+import {newInventory,openCache,takeLoot,equip,removeItem,trade,useItem,addItem,ITEMS,CONTAINERS,type Inventory,type ContainerId,type ShopId} from './inventory'
 import {createBattle,battleAction,type Combat,type CombatAction} from '../tactical/combat'
-export const SAVE_VERSION = 12
-export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland'] as const
+export const SAVE_VERSION = 13
+export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland','archiveTrail','archiveEntry','archiveTrap','archiveHall','archiveTunnel','archiveDoor','archiveVault','archiveSecret'] as const
 export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
@@ -26,9 +26,9 @@ export interface Session {
   inventory:Inventory
   combat?:Combat
 }
-export interface Consequence {world?:WorldEffect;destination:SceneId;entry:string;effects?:ResourceChanges;deed?:Deed;damage?:{type:DamageType;amount:number}}
+export interface Consequence {grantItem?:string;consumeItem?:string;world?:WorldEffect;destination:SceneId;entry:string;effects?:ResourceChanges;deed?:Deed;damage?:{type:DamageType;amount:number}}
 export interface Action extends Consequence {
-  from?:SceneId; condition?:WorldCondition; label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;requiresProfession?:ProfessionId;requiresOrigin?:OriginId;coinCost?:number;activities?:readonly Activity[];requiresFaith?:boolean;dailyPrayer?:boolean;
+  requiresItem?:string;from?:SceneId; condition?:WorldCondition; label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;requiresProfession?:ProfessionId;requiresOrigin?:OriginId;coinCost?:number;activities?:readonly Activity[];requiresFaith?:boolean;dailyPrayer?:boolean;
   check?:{npc?:Npc;id:string;request:CheckRequest;skillId?:SkillId;contexts?:readonly CheckContext[];traitContexts?:readonly TraitContext[];outcomes:Record<Outcome,Consequence>}
 }
 export function newSession(name: string,heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[],deity:FaithId='none',sign:SignId='none',start:'origin'|'prologue'='origin'): Session {
@@ -39,7 +39,7 @@ export function newSession(name: string,heritage:HeritageId='unbound',background
   return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a frontier garrison while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld(),inventory:newInventory(background)}
 }
 export function isAvailable(session:Session,action:Action):boolean {
-  return !session.combat&&(!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
+  return !session.combat&&(!action.requiresItem||!!session.inventory.items[action.requiresItem])&&(!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
 }
 export function actionCosts(session:Session,action:Action){
   const traits=session.character.traits
@@ -50,6 +50,7 @@ export function blockedReason(session:Session,action:Action):string|undefined {
   if(action.dailyPrayer&&rewardUsed(session.character.faith,'prayer',session.minute+actionCosts(session,action).minutes))return 'Already prayed today.'
   const costs=actionCosts(session,action)
   if(costs.coins>session.character.coins)return 'Not enough coin.'
+  if(action.grantItem){try{addItem(session.inventory,action.grantItem,session.character.traits)}catch{return 'Not enough carrying capacity.'}}
   const resource=resourceBlock(session.character,costs.resources)
   return resource?`Not enough ${resource}.`:undefined
 }
@@ -84,6 +85,9 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
   if(!Number.isSafeInteger(action.coinCost??0)||(action.coinCost??0)<0||!Number.isSafeInteger(cost)||cost<0)throw Error('Invalid coin cost.')
   let character=adjustResources(changeCoins(session.character,-cost),costs.resources)
   const minute=session.minute+costs.minutes
+  let inventory=session.inventory
+  if(action.grantItem)inventory=addItem(inventory,action.grantItem,character.traits)
+  if(action.consumeItem)inventory=removeItem(inventory,action.consumeItem)
   if(action.check){
     const skill=action.check.skillId
     const base=action.check.npc?{...action.check.request,modifiers:[...action.check.request.modifiers,{label:"NPC trust",value:session.world.trust[action.check.npc]}]}:action.check.request
@@ -99,13 +103,15 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
     if(consequence.damage)character=applyDamage(character,consequence.damage.type,consequence.damage.amount)
     const resolved=resolveDeed(character,consequence.deed??action.deed,minute,consequence.entry)
     const first=changeWorld(session.world,action.world),next=changeWorld(first.world,consequence.world)
-    return {...session,world:next.world,character:changeCoins(resolved.character,first.reward+next.reward),scene:consequence.destination,minute,journal:[...session.journal,resolved.entry],rolls:[...session.rolls,{actor:session.name,actionId:action.check.id,minute,check}]}
+    if(consequence.grantItem)inventory=addItem(inventory,consequence.grantItem,character.traits)
+    if(consequence.consumeItem)inventory=removeItem(inventory,consequence.consumeItem)
+    return {...session,inventory,world:next.world,character:changeCoins(resolved.character,first.reward+next.reward),scene:consequence.destination,minute,journal:[...session.journal,resolved.entry],rolls:[...session.rolls,{actor:session.name,actionId:action.check.id,minute,check}]}
   }
   character=adjustResources(character,adjustedRecovery(character.traits,action.effects,action.activities))
   if(action.damage)character=applyDamage(character,action.damage.type,action.damage.amount)
   const resolved=resolveDeed(character,action.deed,minute,action.entry)
   const next=changeWorld(session.world,action.world)
-  return {...session,world:next.world,character:changeCoins(resolved.character,next.reward),scene:action.destination,minute,journal:[...session.journal,resolved.entry]}
+  return {...session,inventory,world:next.world,character:changeCoins(resolved.character,next.reward),scene:action.destination,minute,journal:[...session.journal,resolved.entry]}
 }
 export function clock(minute: number): string {
   const day = Math.floor(minute/1440)+1
@@ -113,27 +119,28 @@ export function clock(minute: number): string {
 }
 
 export type InventoryAction={kind:'search';container:ContainerId}|{kind:'take';container:ContainerId;item:string}|{kind:'equip'|'discard'|'use';item:string}|{kind:'buy'|'sell';shop:ShopId;item:string}
+export function containerAvailable(s:Session,id:ContainerId){return CONTAINERS[id].scene===s.scene&&(id!=='archiveHall'||s.world.flags.some(f=>f==='archiveGuardParley'||f==='archiveGuardDefeated'))}
 export function inventoryAction(s:Session,a:InventoryAction,source?:RandomSource):Session{
  if(s.combat)throw Error('Finish combat first.')
  let inventory=s.inventory,character=s.character,entry:string
  if(a.kind==='search'||a.kind==='take'){
-  if(CONTAINERS[a.container].scene!==s.scene)throw Error('Container is not here.')
+  if(!containerAvailable(s,a.container))throw Error('Container is not here.')
   if(a.kind==='search'){inventory=openCache(inventory,a.container,character.traits,source);entry='You search '+CONTAINERS[a.container].label+'.'}
   else{inventory=takeLoot(inventory,a.container,a.item,character.traits);entry='You take '+a.item+'.'}
  }else if(a.kind==='buy'||a.kind==='sell'){
   if(s.scene!==a.shop)throw Error('The merchant is not here.')
   const result=trade(inventory,character,a.shop,a.item,a.kind==='buy');inventory=result.inventory;character=result.character;entry=(a.kind==='buy'?'Bought ':'Sold ')+a.item+' for '+result.price+' coins.'
  }else if(a.kind==='equip'){inventory=equip(inventory,a.item);entry='Changed equipment: '+a.item+'.'}
- else if(a.kind==='discard'){inventory=removeItem(inventory,a.item);entry='Discarded '+a.item+'.'}
+ else if(a.kind==='discard'){if(ITEMS[a.item]?.quest)throw Error('Quest items cannot be discarded.');inventory=removeItem(inventory,a.item);entry='Discarded '+a.item+'.'}
  else{const result=useItem(inventory,character,a.item);inventory=result.inventory;character=result.character;entry='Used '+a.item+'.'}
  return {...s,inventory,character,journal:[...s.journal,entry],minute:s.minute+(a.kind==='search'?5:1)}
 }
 
-export function canStartEncounter(s:Session){return s.scene==='courtyard'&&!s.combat&&s.character.resources.health.current>0&&!s.world.flags.some(f=>f==='skirmishWon'||f==='skirmishRetreated')}
+export function canStartEncounter(s:Session){return !s.combat&&s.character.resources.health.current>0&&(s.scene==='courtyard'&&!s.world.flags.some(f=>f==='skirmishWon'||f==='skirmishRetreated')||s.scene==='archiveHall'&&!s.world.flags.some(f=>f==='archiveGuardParley'||f==='archiveGuardSneak'||f==='archiveGuardDefeated'||f==='archiveGuardRetreated'))}
 export function startEncounter(s:Session,source?:RandomSource):Session{
  if(!canStartEncounter(s))throw Error('Encounter unavailable.')
- const result=createBattle(s.character,s.inventory,s.name,'yard',source,s.minute)
- return {...s,...result,journal:[...s.journal,'You stand with the evacuation guard against two raiders.']}
+ const result=createBattle(s.character,s.inventory,s.name,s.scene==='archiveHall'?'ruin':'yard',source,s.minute)
+ return {...s,...result,journal:[...s.journal,s.scene==='archiveHall'?'You join a village scout to confront the archive scavengers.':'You stand with the evacuation guard against two raiders.']}
 }
 export function playCombat(s:Session,a:CombatAction,source?:RandomSource):Session{
  if(!s.combat)throw Error('No encounter.')
@@ -143,6 +150,7 @@ export function playCombat(s:Session,a:CombatAction,source?:RandomSource):Sessio
 export function finishEncounter(s:Session):Session{
  if(!s.combat||!['won','retreated'].includes(s.combat.status))throw Error('Encounter is not complete.')
  const {combat,...rest}=s,won=combat.status==='won'
- const world=changeWorld(s.world,{flags:[won?'skirmishWon':'skirmishRetreated'],trust:won?{elric:1}:undefined}).world
- return {...rest,world,minute:s.minute+Math.max(1,combat.round),journal:[...s.journal,...combat.log.map(l=>l.text+(l.check?' · D20 '+l.check.kept+' = '+l.check.total+' vs DC '+l.check.request.dc:'')+(l.damageFace!==undefined?' · D6 '+l.damageFace:'')),won?'You defended the evacuation and defeated the raiders.':'You withdrew from the raiders.']}
+ const archive=s.scene==='archiveHall'
+ const world=changeWorld(s.world,{flags:[archive?(won?'archiveGuardDefeated':'archiveGuardRetreated'):(won?'skirmishWon':'skirmishRetreated')],trust:won?(archive?{ilen:1}:{elric:1}):undefined}).world
+ return {...rest,world,minute:s.minute+Math.max(1,combat.round),journal:[...s.journal,...combat.log.map(l=>l.text+(l.check?' · D20 '+l.check.kept+' = '+l.check.total+' vs DC '+l.check.request.dc:'')+(l.damageFace!==undefined?' · D6 '+l.damageFace:'')),archive?(won?'The archive scavengers are defeated. The inner door is accessible.':'You withdrew from the archive scavengers. The service tunnel remains open.'):(won?'You defended the evacuation and defeated the raiders.':'You withdrew from the raiders.')]}
 }

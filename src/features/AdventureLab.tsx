@@ -2,12 +2,13 @@ import {useState} from 'react'
 import {actionCosts,applyAction,blockedReason,isAvailable,newSession,type Session} from '../engine/session'
 import {DEFAULT_BACKGROUND} from '../engine/background'
 import {scenes} from '../content/demo'
+import {archiveObjective} from '../content/archive'
 import {questObjective} from '../content/adventure'
 import {CheckDisplay} from './DiceLab'
 const names={ilen:'Ilen',bera:'Bera',tavin:'Tavin',voss:'Voss',ren:'Ren',mara:'Mara',elric:'Elric'}
 export function QuestPanel({session}:{session:Session}){
  const w=session.world
- return <section className="adventure-status"><h3>Current objective</h3><p>{['holding','hearing'].includes(session.scene)?'Find a way out of detention.':['courtyard','infirmary','supply','sluice','watchtower'].includes(session.scene)?'Escape the flooded garrison.':questObjective(w)}</p>{w.quest!=='unknown'&&<p className="muted">Missing grain · {w.quest}{w.resolution?' · '+w.resolution:''}</p>}{w.flags.includes('clearedPapers')&&<p>Travel papers cleared</p>}{w.flags.includes('rescuedWorker')&&<p>Injured worker rescued</p>}{w.flags.includes('maintenanceKey')&&<p>Access: maintenance key</p>}{w.flags.includes('ledger')&&<p>Evidence: paid toll ledger</p>}{w.flags.includes('repairAdvice')&&<p>Knowledge: old latch</p>}{Object.entries(w.trust).filter(([,v])=>v!==0).map(([n,v])=><p className="muted" key={n}>{names[n as keyof typeof names]} · {v>0?'Trust':'Distrust'} {Math.abs(v)}</p>)}</section>
+ return <section className="adventure-status"><h3>Current objective</h3>{(session.scene.startsWith('archive')||w.flags.includes('archiveOffered')||w.flags.includes('archiveRecovered'))&&<p>{archiveObjective(w)}</p>}<p>{['holding','hearing'].includes(session.scene)?'Find a way out of detention.':['courtyard','infirmary','supply','sluice','watchtower'].includes(session.scene)?'Escape the flooded garrison.':questObjective(w)}</p>{w.quest!=='unknown'&&<p className="muted">Missing grain · {w.quest}{w.resolution?' · '+w.resolution:''}</p>}{w.flags.includes('clearedPapers')&&<p>Travel papers cleared</p>}{w.flags.includes('rescuedWorker')&&<p>Injured worker rescued</p>}{w.flags.includes('maintenanceKey')&&<p>Access: maintenance key</p>}{w.flags.includes('ledger')&&<p>Evidence: paid toll ledger</p>}{w.flags.includes('repairAdvice')&&<p>Knowledge: old latch</p>}{Object.entries(w.trust).filter(([,v])=>v!==0).map(([n,v])=><p className="muted" key={n}>{names[n as keyof typeof names]} · {v>0?'Trust':'Distrust'} {Math.abs(v)}</p>)}</section>
 }
 export function scenario(preset:string):Session{
  let s=newSession('Test traveler','heartlander',DEFAULT_BACKGROUND)
