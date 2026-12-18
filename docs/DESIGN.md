@@ -30,3 +30,11 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Continue restores a valid local save; invalid or incompatible saves are reported.
 - Lab uses separate in-memory state and does not change the saved journey.
 - Deployment is contingent on GitHub Pages being configured.
+
+## M1 dice policy
+- D4, D6, D8, D10, D12, D20 and D100 pools, named signed modifiers, bounds and injectable randomness. The default source uses cryptographically random integers with rejection sampling; tests inject exact faces.
+- D20 checks roll once normally, twice with advantage/disadvantage retaining the higher/lower result. Natural 20 and natural 1 on the retained die override the target as critical success and critical failure. This is an initial Unbound rule, subject to balancing.
+- Ordinary success requires total >= DC. Partial success is opt-in per check and only applies to ordinary misses by one or two; the scene must define a consequence for each outcome.
+- Probability preview enumerates every equally likely face combination, including criticals. The story uses the same resolver as the laboratory.
+- Checks record actor, action ID, in-world time, request, rolled faces, retained die, named modifiers, total and outcome. A resolved one-time narrative opportunity is unavailable thereafter. Existing v1 saves migrate to v2 with an empty roll log.
+- M1 uses provisional situational modifiers; character skills and advancement arrive in M2. No 3D dice animation yet.
