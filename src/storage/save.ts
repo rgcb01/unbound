@@ -1,4 +1,5 @@
 import {SAVE_VERSION, type Session} from '../engine/session'
+import {createCelestial} from '../engine/constellation'
 import {createFaith} from '../engine/religion'
 import {LEGACY_BACKGROUND} from '../engine/background'
 import {createCharacter,isCharacter} from '../engine/character'
@@ -14,7 +15,7 @@ function migrate(x:unknown):Session|null {
     !['crossroads','shelter','ridge'].includes(s.scene??'')||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
   const rawVersion=(x as {version?:unknown}).version
   if(rawVersion===1)return {...s,version:SAVE_VERSION,rolls:[],character:createCharacter()} as Session
-  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
+  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==7&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
   const ids=new Set<string>()
   let lastMinute=0
   for(const r of s.rolls){
@@ -23,14 +24,17 @@ function migrate(x:unknown):Session|null {
   }
   if(rawVersion===2)return {...s,version:SAVE_VERSION,character:createCharacter()} as Session
   if(rawVersion===3||rawVersion===4){
-    const character={...s.character,...(rawVersion===3?{heritage:'unbound'}:{}),background:LEGACY_BACKGROUND,coins:0,traits:[],faith:createFaith()}
+    const character={...s.character,...(rawVersion===3?{heritage:'unbound'}:{}),background:LEGACY_BACKGROUND,coins:0,traits:[],faith:createFaith(),celestial:createCelestial()}
     return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null
   }
-  if(rawVersion===5){const character={...s.character,traits:[],faith:createFaith()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
-  if(rawVersion===6){const character={...s.character,faith:createFaith()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
+  if(rawVersion===5){const character={...s.character,traits:[],faith:createFaith(),celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
+  if(rawVersion===6){const character={...s.character,faith:createFaith(),celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
+  if(rawVersion===7){const character={...s.character,celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
   if(!isCharacter(s.character))return null
   const faith=s.character.faith,day=Math.floor(s.minute/1440)
   if((faith.lastConversionDay!==null&&faith.lastConversionDay>day)||Object.values(faith.rewardedDays).some(d=>d>day)||faith.history.some(r=>r.minute>s.minute!))return null
+  const celestial=s.character.celestial
+  if([celestial.lastPowerDay,celestial.lastAttuneDay,celestial.chargeDay].some(d=>d!==null&&d>day))return null
   return s as Session
 }
 export function loadSession(store:SaveStore):LoadResult {

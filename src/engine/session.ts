@@ -1,10 +1,11 @@
 import {performCheck,type CheckRequest,type CheckResult,type Outcome,type RandomSource} from './dice'
-import {createCharacter,changeCoins,applyDamage,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
+import {createCharacter,activateCelestial,attuneCharacter,changeCoins,applyDamage,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
 import {contextualCheck,hasCapability,type HeritageId,type CheckContext,type Capability,type DamageType} from './ancestry'
 import {LEGACY_BACKGROUND,ORIGIN_DATA,backgroundCheck,type Background,type ProfessionId,type OriginId} from './background'
 import {traitCheck,timeContext,adjustedTravelTime,adjustedCosts,adjustedRecovery,adjustedPrice,type TraitId,type TraitContext,type Activity} from './traits'
 import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,type Deed,type FaithId} from './religion'
-export const SAVE_VERSION = 7
+import {signCheck,SIGNS,type SignId} from './constellation'
+export const SAVE_VERSION = 8
 export type SceneId = 'crossroads' | 'shelter' | 'ridge'
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
@@ -23,10 +24,10 @@ export interface Action extends Consequence {
   label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;requiresProfession?:ProfessionId;requiresOrigin?:OriginId;coinCost?:number;activities?:readonly Activity[];requiresFaith?:boolean;dailyPrayer?:boolean;
   check?:{id:string;request:CheckRequest;skillId?:SkillId;contexts?:readonly CheckContext[];traitContexts?:readonly TraitContext[];outcomes:Record<Outcome,Consequence>}
 }
-export function newSession(name: string,heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[],deity:FaithId='none'): Session {
+export function newSession(name: string,heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[],deity:FaithId='none',sign:SignId='none'): Session {
   const trimmed = name.trim()
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
-  const character=createCharacter(heritage,background,traits,deity)
+  const character=createCharacter(heritage,background,traits,deity,sign)
   const origin=ORIGIN_DATA[background.origin]
   return {version:SAVE_VERSION,name:trimmed,minute:480,scene:origin.scene,journal:[origin.intro],rolls:[],character}
 }
@@ -56,6 +57,17 @@ export function changeFaith(session:Session,deity:FaithId):Session{
  const faith=convertFaith(session.character.faith,deity,session.minute)
  return {...session,character:{...session.character,faith},journal:[...session.journal,deity==='none'?'You renounce your former devotion.':`You embrace the path of ${DEITIES[deity].name}.`]}
 }
+export function useCelestialPower(session:Session):Session{
+ const character=activateCelestial(session.character,session.minute)
+ const sign=character.celestial.sign
+ if(sign==='none')throw Error('No constellation.')
+ return {...session,character,journal:[...session.journal,`You invoke ${SIGNS[sign].power.name}.`]}
+}
+export function changeConstellation(session:Session,sign:SignId):Session{
+ if(session.scene!=='ridge')throw Error('A standing marker is required.')
+ const character=attuneCharacter(session.character,sign,session.minute)
+ return {...session,character,journal:[...session.journal,sign==='none'?'You release your stellar attunement.':`You attune to ${SIGNS[sign].name}.`]}
+}
 export function applyAction(session: Session, action: Action,source?:RandomSource): Session {
   if (!Number.isSafeInteger(action.minutes) || action.minutes < 0 || !Number.isSafeInteger(session.minute + action.minutes)) throw new Error('Invalid time cost.')
   const costs=actionCosts(session,action)
@@ -70,7 +82,9 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
     const request=skill?withSkillModifier(character,skill,action.check.request):action.check.request
     const identityRequest=backgroundCheck(character.background,contextualCheck(character.heritage,request,action.check.contexts),action.check.contexts)
     const contexts=[...action.check.contexts??[],...action.check.traitContexts??[],timeContext(session.minute),'solo'] as const
-    const check=performCheck(religiousCheck(character.faith,traitCheck(character.traits,identityRequest,contexts),contexts),source)
+    const stellar=signCheck(character.celestial,religiousCheck(character.faith,traitCheck(character.traits,identityRequest,contexts),contexts),contexts,session.minute)
+    const check=performCheck(stellar.request,source)
+    character={...character,celestial:stellar.celestial}
     const consequence=action.check.outcomes[check.outcome]
     if(skill)character=gainSkillXp(character,skill,experienceForOutcome(check.outcome))
     character=adjustResources(character,adjustedRecovery(character.traits,consequence.effects,action.activities))
