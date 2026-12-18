@@ -55,3 +55,11 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Sample narrative: amphibious shortcut, low-light survey, wilderness check, and cold exposure. Ancestry effects share the same engine and persist with the character. No combat or disease system yet.
 - Version 4 saves retain earlier progression and roll logs with a neutral legacy heritage rather than imposing a retroactive ancestry.
 - Ancestry lab compares identical skill/context checks and typed damage results for all ten profiles, also allowing isolated rolls and damage application. Existing narrative, dice and character labs stay intact.
+
+## M4 background policy
+- 12 origins, eight regions of origin, 14 prior professions plus Untrained. Each axis is independent of ancestry and future progression. A neutral legacy identity is retained for older saves.
+- Origin sets starting narrative situation, coins, starter possessions and one +5 skill affinity. Profession starts one skill +10 and another +5; it also provides starter possessions and contextual expertise. Region provides +1 familiarity for matching contexts; profession provides +1 expertise; both stack with relevant ancestry bonuses. All initial skill ranks are baselines rather than earned level advances.
+- All combinations are valid; no profession or religion is permanently locked. The scene preview uses three existing original locations differentiated by origin. The purse is spendable; an honesty box consumes two coins for warmth/recovery. Starter possessions are an identity manifest, not yet an equipable or tradable inventory (M9).
+- Example origin/profession actions: caravan memories, a scholar's inscription and a smith's hinge inspection. They supplement universal actions rather than restrict the entire story. The full world map, regional culture systems and professions' daily job simulation are later milestones.
+- Version 5 saves retain older ancestry and trained ranks while assigning a neutral background and zero coins; no retroactive rank inflation.
+- Background laboratory allows two independent full profiles under the same ancestry, skill and context; compare initial location, kit, purse, actions, probabilities, and actual rolls. Prior laboratories remain available. Tests enumerate all 14,400 possible ancestry/background combinations.
