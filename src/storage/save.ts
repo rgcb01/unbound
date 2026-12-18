@@ -1,4 +1,5 @@
 import {SAVE_VERSION, SCENE_IDS, type Session} from '../engine/session'
+import {isCombat} from '../tactical/combat'
 import {newInventory,isInventory} from '../engine/inventory'
 import {createWorld,isWorld} from '../engine/world'
 import {createCelestial} from '../engine/constellation'
@@ -17,7 +18,7 @@ function migrateIdentity(x:unknown):Session|null {
     !SCENE_IDS.some(id=>id===s.scene)||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
   const rawVersion=(x as {version?:unknown}).version
   if(rawVersion===1)return {...s,version:SAVE_VERSION,world:createWorld(),rolls:[],character:createCharacter()} as Session
-  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==7&&rawVersion!==8&&rawVersion!==9&&rawVersion!==10&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
+  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==7&&rawVersion!==8&&rawVersion!==9&&rawVersion!==10&&rawVersion!==11&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
   const ids=new Set<string>()
   let lastMinute=0
   for(const r of s.rolls){
@@ -44,8 +45,12 @@ function migrateIdentity(x:unknown):Session|null {
 function migrate(x:unknown):Session|null {
  const session=migrateIdentity(x)
  if(!session)return null
- if((x as {version:number}).version!==SAVE_VERSION)return {...session,inventory:newInventory(session.character.background)}
- return isInventory(session.inventory,session.character.traits)?session:null
+ const version=(x as {version:number}).version
+ if(version<11)return {...session,inventory:newInventory(session.character.background)}
+ if(!isInventory(session.inventory,session.character.traits))return null
+ if(version===11){const {combat:_,...rest}=session;return rest}
+ if(session.combat!==undefined&&(session.scene!=='courtyard'||!isCombat(session.combat,session.character,session.inventory)))return null
+ return session
 }
 export function loadSession(store:SaveStore):LoadResult {
   try {

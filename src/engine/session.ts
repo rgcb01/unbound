@@ -7,7 +7,8 @@ import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,typ
 import {signCheck,SIGNS,type SignId} from './constellation'
 import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
 import {newInventory,openCache,takeLoot,equip,removeItem,trade,useItem,CONTAINERS,type Inventory,type ContainerId,type ShopId} from './inventory'
-export const SAVE_VERSION = 11
+import {createBattle,battleAction,type Combat,type CombatAction} from '../tactical/combat'
+export const SAVE_VERSION = 12
 export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland'] as const
 export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
@@ -23,6 +24,7 @@ export interface Session {
   character: Character
   world:World
   inventory:Inventory
+  combat?:Combat
 }
 export interface Consequence {world?:WorldEffect;destination:SceneId;entry:string;effects?:ResourceChanges;deed?:Deed;damage?:{type:DamageType;amount:number}}
 export interface Action extends Consequence {
@@ -37,7 +39,7 @@ export function newSession(name: string,heritage:HeritageId='unbound',background
   return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a frontier garrison while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld(),inventory:newInventory(background)}
 }
 export function isAvailable(session:Session,action:Action):boolean {
-  return (!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
+  return !session.combat&&(!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
 }
 export function actionCosts(session:Session,action:Action){
   const traits=session.character.traits
@@ -112,6 +114,7 @@ export function clock(minute: number): string {
 
 export type InventoryAction={kind:'search';container:ContainerId}|{kind:'take';container:ContainerId;item:string}|{kind:'equip'|'discard'|'use';item:string}|{kind:'buy'|'sell';shop:ShopId;item:string}
 export function inventoryAction(s:Session,a:InventoryAction,source?:RandomSource):Session{
+ if(s.combat)throw Error('Finish combat first.')
  let inventory=s.inventory,character=s.character,entry:string
  if(a.kind==='search'||a.kind==='take'){
   if(CONTAINERS[a.container].scene!==s.scene)throw Error('Container is not here.')
@@ -124,4 +127,22 @@ export function inventoryAction(s:Session,a:InventoryAction,source?:RandomSource
  else if(a.kind==='discard'){inventory=removeItem(inventory,a.item);entry='Discarded '+a.item+'.'}
  else{const result=useItem(inventory,character,a.item);inventory=result.inventory;character=result.character;entry='Used '+a.item+'.'}
  return {...s,inventory,character,journal:[...s.journal,entry],minute:s.minute+(a.kind==='search'?5:1)}
+}
+
+export function canStartEncounter(s:Session){return s.scene==='courtyard'&&!s.combat&&s.character.resources.health.current>0&&!s.world.flags.some(f=>f==='skirmishWon'||f==='skirmishRetreated')}
+export function startEncounter(s:Session,source?:RandomSource):Session{
+ if(!canStartEncounter(s))throw Error('Encounter unavailable.')
+ const result=createBattle(s.character,s.inventory,s.name,'yard',source,s.minute)
+ return {...s,...result,journal:[...s.journal,'You stand with the evacuation guard against two raiders.']}
+}
+export function playCombat(s:Session,a:CombatAction,source?:RandomSource):Session{
+ if(!s.combat)throw Error('No encounter.')
+ const result=battleAction({combat:s.combat,character:s.character,inventory:s.inventory},a,source,s.minute)
+ return {...s,...result}
+}
+export function finishEncounter(s:Session):Session{
+ if(!s.combat||!['won','retreated'].includes(s.combat.status))throw Error('Encounter is not complete.')
+ const {combat,...rest}=s,won=combat.status==='won'
+ const world=changeWorld(s.world,{flags:[won?'skirmishWon':'skirmishRetreated'],trust:won?{elric:1}:undefined}).world
+ return {...rest,world,minute:s.minute+Math.max(1,combat.round),journal:[...s.journal,...combat.log.map(l=>l.text+(l.check?' · D20 '+l.check.kept+' = '+l.check.total+' vs DC '+l.check.request.dc:'')+(l.damageFace!==undefined?' · D6 '+l.damageFace:'')),won?'You defended the evacuation and defeated the raiders.':'You withdrew from the raiders.']}
 }

@@ -37,3 +37,8 @@ select{font:inherit;background:#111612;color:inherit;border:1px solid #575d50;pa
 .tile-inspector p{margin:.35rem 0}.tactical-inspector button{text-align:center;padding:.55rem}
 .board-fallback{display:grid;gap:2px;padding:5px}.board-fallback button{aspect-ratio:1;padding:0;text-align:center;font-size:.7rem;color:#111;background:#aaa}.board-fallback .reachable{box-shadow:inset 0 0 0 2px #9de0be}.board-fallback button[aria-pressed=true]{outline:2px solid #fff0ad;z-index:1}
 @media(max-width:780px){.tactical-layout{grid-template-columns:1fr}.camera-controls{margin-left:0}.tactical-canvas{height:380px}}
+.encounter-start{margin-top:1rem;width:100%;border-color:#ad7560;color:#e7bd9d}
+.combat-order{display:flex;gap:.55rem;flex-wrap:wrap;margin:1rem 0}
+.combat-order>div{flex:1;min-width:120px;border:1px solid #46503e;border-top:3px solid #849bb0;background:#171c17;padding:.55rem;display:grid;gap:.15rem}
+.combat-order>div.player{border-top-color:#d4c49b}.combat-order>div.enemy{border-top-color:#a75f55}.combat-order>div.active{outline:1px solid #dfc68d}.combat-order>div.fallen{opacity:.45}.combat-order small{font-size:.75rem;color:#bfc4b8}
+.combat-history{max-height:380px;overflow:auto;display:grid;gap:.5rem}.combat-history article{border-bottom:1px solid #46503e;padding:.4rem .6rem}.combat-history article p{margin:.2rem 0}.combat-history .check-result{max-width:480px}
