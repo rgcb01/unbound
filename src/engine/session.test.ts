@@ -20,3 +20,21 @@ describe('checked narrative actions',()=>{
  })
  it('prevents rerolling a resolved story opportunity',()=>{const s=applyAction(newSession('A'),action,()=>1);expect(()=>applyAction(s,action,()=>20)).toThrow()})
 })
+describe('character integration',()=>{
+ it('spends stamina on travel, restores it at camp and blocks unaffordable movement',()=>{
+  const c=newSession('A'),climb=scenes.crossroads.actions[1]
+  const ridge=applyAction(c,climb)
+  expect(ridge.character.resources.stamina.current).toBe(80)
+  const tired={...c,character:{...c.character,resources:{...c.character.resources,stamina:{current:10,max:100}}}}
+  expect(()=>applyAction(tired,climb)).toThrow('Not enough stamina')
+  const shelter=applyAction(tired,scenes.crossroads.actions[0])
+  expect(applyAction(shelter,scenes.shelter.actions[0]).character.resources.stamina.current).toBe(40)
+ })
+ it('trains the skill used, captures its pre-roll modifier and applies failure injuries',()=>{
+  const action=scenes.crossroads.actions.find(a=>a.check)!
+  const c=applyAction(newSession('A'),action,()=>1)
+  expect(c.character.skills.sneak.xp).toBe(5)
+  expect(c.character.resources.health.current).toBe(95)
+  expect(c.rolls[0].check.request.modifiers).toContainEqual({label:'Sneak (15)',value:0})
+ })
+})
