@@ -47,3 +47,11 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Version 3 saves preserve character state and migrate M0/M1 data without losing old journal/roll records. Older saves start with the neutral character profile; historical checks are not retroactively awarded XP.
 - The laboratory is a milestone acceptance criterion: every new mechanic adds a dedicated, isolated test area or scenario. The character laboratory can exercise any skill, run checks, accelerate training, allocate level rewards and stress resource boundaries. Session and dice labs remain available.
 - All progression numbers are provisional. Racial bonuses, perk trees, combat, death and survival will be integrated separately.
+
+## M3 ancestry policy
+- Ten original fantasy lineage profiles, grounded in familiar RPG archetypes: High Elf, Wood Elf, Dark Elf, Marshkin, Spellborn, Heartlander, Catfolk, Northerner, Orc, Duneborn. The setting is independent; these are not reproduced proprietary character designs or original-game stat tables.
+- Each starts with one +10 skill and two +5 skill affinities. Character advancement counts only ranks earned above this ancestry baseline, never the initial bonuses. Some profiles have +20 maximum/current resources. Characters remain classless.
+- Contextual affinity adds +2 once to matching checks. Typed damage resistance operates as ceil(raw × (100 − resistance)/100) and applies only to its matching type. Capabilities enable compatible actions; no species automatically succeeds at a roll.
+- Sample narrative: amphibious shortcut, low-light survey, wilderness check, and cold exposure. Ancestry effects share the same engine and persist with the character. No combat or disease system yet.
+- Version 4 saves retain earlier progression and roll logs with a neutral legacy heritage rather than imposing a retroactive ancestry.
+- Ancestry lab compares identical skill/context checks and typed damage results for all ten profiles, also allowing isolated rolls and damage application. Existing narrative, dice and character labs stay intact.

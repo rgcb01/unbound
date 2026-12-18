@@ -1,6 +1,7 @@
 import {performCheck,type CheckRequest,type CheckResult,type Outcome,type RandomSource} from './dice'
-import {createCharacter,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
-export const SAVE_VERSION = 3
+import {createCharacter,applyDamage,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
+import {contextualCheck,hasCapability,type HeritageId,type CheckContext,type Capability,type DamageType} from './ancestry'
+export const SAVE_VERSION = 4
 export type SceneId = 'crossroads' | 'shelter' | 'ridge'
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
@@ -14,18 +15,18 @@ export interface Session {
   rolls: readonly RollRecord[]
   character: Character
 }
-interface Consequence {destination:SceneId;entry:string;effects?:ResourceChanges}
+interface Consequence {destination:SceneId;entry:string;effects?:ResourceChanges;damage?:{type:DamageType;amount:number}}
 export interface Action extends Consequence {
-  label:string; minutes:number; resources?:ResourceChanges;
-  check?:{id:string;request:CheckRequest;skillId?:SkillId;outcomes:Record<Outcome,Consequence>}
+  label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;
+  check?:{id:string;request:CheckRequest;skillId?:SkillId;contexts?:readonly CheckContext[];outcomes:Record<Outcome,Consequence>}
 }
-export function newSession(name: string): Session {
+export function newSession(name: string,heritage:HeritageId='unbound'): Session {
   const trimmed = name.trim()
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
-  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:'crossroads',journal:['Your journey begins at a lonely crossroads.'],rolls:[],character:createCharacter()}
+  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:'crossroads',journal:['Your journey begins at a lonely crossroads.'],rolls:[],character:createCharacter(heritage)}
 }
 export function isAvailable(session:Session,action:Action):boolean {
-  return !action.check||!session.rolls.some(r=>r.actionId===action.check?.id)
+  return (!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
 }
 export function blockedReason(session:Session,action:Action):string|undefined {
   if(!isAvailable(session,action))return 'Already resolved.'
@@ -41,13 +42,15 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
   if(action.check){
     const skill=action.check.skillId
     const request=skill?withSkillModifier(character,skill,action.check.request):action.check.request
-    const check=performCheck(request,source)
+    const check=performCheck(contextualCheck(character.heritage,request,action.check.contexts),source)
     const consequence=action.check.outcomes[check.outcome]
     if(skill)character=gainSkillXp(character,skill,experienceForOutcome(check.outcome))
     character=adjustResources(character,consequence.effects??{})
+    if(consequence.damage)character=applyDamage(character,consequence.damage.type,consequence.damage.amount)
     return {...session,character,scene:consequence.destination,minute,journal:[...session.journal,consequence.entry],rolls:[...session.rolls,{actor:session.name,actionId:action.check.id,minute,check}]}
   }
   character=adjustResources(character,action.effects??{})
+  if(action.damage)character=applyDamage(character,action.damage.type,action.damage.amount)
   return {...session,character,scene:action.destination,minute,journal:[...session.journal,action.entry]}
 }
 export function clock(minute: number): string {
