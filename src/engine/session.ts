@@ -6,7 +6,8 @@ import {traitCheck,timeContext,adjustedTravelTime,adjustedCosts,adjustedRecovery
 import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,type Deed,type FaithId} from './religion'
 import {signCheck,SIGNS,type SignId} from './constellation'
 import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
-export const SAVE_VERSION = 10
+import {newInventory,openCache,takeLoot,equip,removeItem,trade,useItem,CONTAINERS,type Inventory,type ContainerId,type ShopId} from './inventory'
+export const SAVE_VERSION = 11
 export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland'] as const
 export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
@@ -21,6 +22,7 @@ export interface Session {
   rolls: readonly RollRecord[]
   character: Character
   world:World
+  inventory:Inventory
 }
 export interface Consequence {world?:WorldEffect;destination:SceneId;entry:string;effects?:ResourceChanges;deed?:Deed;damage?:{type:DamageType;amount:number}}
 export interface Action extends Consequence {
@@ -32,7 +34,7 @@ export function newSession(name: string,heritage:HeritageId='unbound',background
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
   const character=createCharacter(heritage,background,traits,deity,sign)
   const origin=ORIGIN_DATA[background.origin]
-  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a frontier garrison while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld()}
+  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a frontier garrison while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld(),inventory:newInventory(background)}
 }
 export function isAvailable(session:Session,action:Action):boolean {
   return (!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
@@ -106,4 +108,20 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
 export function clock(minute: number): string {
   const day = Math.floor(minute/1440)+1
   return `Day ${day} · ${String(Math.floor(minute%1440/60)).padStart(2,'0')}:${String(minute%60).padStart(2,'0')}`
+}
+
+export type InventoryAction={kind:'search';container:ContainerId}|{kind:'take';container:ContainerId;item:string}|{kind:'equip'|'discard'|'use';item:string}|{kind:'buy'|'sell';shop:ShopId;item:string}
+export function inventoryAction(s:Session,a:InventoryAction,source?:RandomSource):Session{
+ let inventory=s.inventory,character=s.character,entry:string
+ if(a.kind==='search'||a.kind==='take'){
+  if(CONTAINERS[a.container].scene!==s.scene)throw Error('Container is not here.')
+  if(a.kind==='search'){inventory=openCache(inventory,a.container,character.traits,source);entry='You search '+CONTAINERS[a.container].label+'.'}
+  else{inventory=takeLoot(inventory,a.container,a.item,character.traits);entry='You take '+a.item+'.'}
+ }else if(a.kind==='buy'||a.kind==='sell'){
+  if(s.scene!==a.shop)throw Error('The merchant is not here.')
+  const result=trade(inventory,character,a.shop,a.item,a.kind==='buy');inventory=result.inventory;character=result.character;entry=(a.kind==='buy'?'Bought ':'Sold ')+a.item+' for '+result.price+' coins.'
+ }else if(a.kind==='equip'){inventory=equip(inventory,a.item);entry='Changed equipment: '+a.item+'.'}
+ else if(a.kind==='discard'){inventory=removeItem(inventory,a.item);entry='Discarded '+a.item+'.'}
+ else{const result=useItem(inventory,character,a.item);inventory=result.inventory;character=result.character;entry='Used '+a.item+'.'}
+ return {...s,inventory,character,journal:[...s.journal,entry],minute:s.minute+(a.kind==='search'?5:1)}
 }

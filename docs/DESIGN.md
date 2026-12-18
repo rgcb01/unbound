@@ -102,3 +102,11 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Eight original scenes provide interrogation, unlocking restraints, rescue, evacuation, a supply room, water/road/tower routes and a safe fallback. Speech checks use trust, professions offer contextual routes, and amphibious characters can take an underwater exit. Failed checks may damage health or reduce trust but do not block all exits.
 - The prologue leads to the existing village, crossroads or shelter. Flags retain cleared papers, rescue, access, and exit decisions. Supplies and keys are provisional narrative state; inventory and actual combat come in M9–M11.
 - Save schema 10 adds prologue NPC trust while preserving older world state. Prologue lab has four reproducible presets and fixed or random dice.
+
+
+## M9 inventory
+- All origin and profession starter possessions map to a shared item catalog. Four equipment slots, explicit two-handed conflict, and a 30 kg base capacity with trait modifiers. Equipment damage/armor are data for the upcoming tactical engine, not active combat yet.
+- Search once per container; D100 is retained with its chance and remaining contents. Fixed loot is guaranteed; random additions use actual Porter probability. Taking transfers one item, is limited by weight, and never duplicates loot. Containers in the garrison supply room and ridge remain persistent.
+- Smithy and inn have finite stock. Purchase uses trait-adjusted price, sale uses half base price rounded down (minimum 1). Trade is atomic, consumes or grants coins, and updates merchant stock. Selling/discarding the last equipped item unequips it. Discard permanently removes items in this first implementation.
+- Healing draught and bandages consume one item, clamp health, and refuse use at full health. Apothecary modifies draught potency. Food, ammo consumption, armor mitigation and weapon damage await survival/combat.
+- Save schema 11 creates inventory from background for legacy saves; current inventories, merchant stocks, cache rolls and equipment are validated. Inventory lab supports fixed/random loot and Porter, merchant and recovery scenarios.
