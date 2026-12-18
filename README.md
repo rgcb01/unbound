@@ -1,1 +1,22 @@
-# unbound
+# Unbound
+
+A single-player, desktop-first narrative sandbox RPG with tabletop-inspired tactical combat. Exploration and conversation are presented through text and contextual choices; combat will use an orthographic miniature board.
+
+The engine is independent of any campaign setting. Original scenarios, rules adaptations and artwork are used; no proprietary game assets are included.
+
+## Run locally
+
+Requires Node.js 22.12+ or 24.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+M0 includes a working menu, a small original narrative test scene, time advancement, one versioned local save slot and a separate session laboratory. It is a structural preview, not a complete RPG. The Three.js dependency is reserved for tactical presentation.
+
+See [design and roadmap](docs/DESIGN.md). GitHub Pages deployment uses GitHub Actions; choose Settings → Pages → Source → GitHub Actions once before deploying.

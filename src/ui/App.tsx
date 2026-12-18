@@ -1,0 +1,33 @@
+import {useState} from 'react'
+import {applyAction,clock,newSession,type Action,type Session} from '../engine/session'
+import {scenes} from '../content/demo'
+import {loadSession,saveSession,type LoadResult, type SaveStore} from '../storage/save'
+const browserStore:SaveStore={getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value),removeItem:key=>window.localStorage.removeItem(key)}
+type Screen='menu'|'new'|'story'|'lab'
+export function App(){
+ const [screen,setScreen]=useState<Screen>('menu')
+ const [stored,setStored]=useState<LoadResult>(()=>loadSession(browserStore))
+ const [session,setSession]=useState<Session|null>(null)
+ const [name,setName]=useState('')
+ const [message,setMessage]=useState('')
+ const [lab,setLab]=useState<Session>(()=>newSession('Test traveler'))
+ function persist(next:Session){
+   try{saveSession(browserStore,next);setStored({kind:'ok',session:next});setMessage('Saved locally.')}
+   catch{setMessage('Could not save. Your current session remains open.')}
+ }
+ function go(next:Screen){setMessage('');setScreen(next)}
+ function begin(){try{const next=newSession(name);setSession(next);go('story');persist(next)}catch(e){setMessage(e instanceof Error?e.message:'Unable to begin.')}}
+ function choose(action:Action){if(!session)return;const next=applyAction(session,action);setSession(next);persist(next)}
+ return <main className={'shell '+(screen==='menu'?'menu-shell':'')}>
+  <header><button className="wordmark" onClick={()=>go('menu')}>UNBOUND</button><span className="version">v0.1.0 · Foundations</span></header>
+  {screen==='menu'&&<section className="menu"><div className="seal" aria-hidden="true">◇</div><h1>Unbound</h1><p className="subtitle">Your story is not yet written.</p><nav aria-label="Main menu">
+    <button className="primary" onClick={()=>go('new')}>New journey</button>
+    <button disabled={stored.kind!=='ok'} onClick={()=>{if(stored.kind==='ok'){setSession(stored.session);go('story')}}}>Continue</button>
+    <button onClick={()=>go('lab')}>Laboratory</button>
+  </nav>{stored.kind==='ok'&&<p className="muted">Last journey · {stored.session.name}</p>}{stored.kind==='error'&&<p role="alert">{stored.message}</p>}</section>}
+  {screen==='new'&&<section className="panel narrow"><button className="back" onClick={()=>go('menu')}>← Main menu</button><h1>New journey</h1><p>Choose a name to begin the foundation preview.</p><form onSubmit={e=>{e.preventDefault();begin()}}><label htmlFor="name">Character name</label><input id="name" value={name} maxLength={48} onChange={e=>setName(e.target.value)} required autoFocus/>{stored.kind!=='empty'&&<p className="muted">Starting a new journey replaces the existing local save.</p>}<button className="primary" type="submit">Begin journey</button></form></section>}
+  {screen==='story'&&session&&<div className="story-layout"><section className="panel story"><button className="back" onClick={()=>go('menu')}>← Main menu</button><div className="scene-mark" aria-hidden="true">✧</div><p className="eyebrow">{clock(session.minute)}</p><h1>{scenes[session.scene].title}</h1><p className="narration">{scenes[session.scene].text}</p><div className="choices">{scenes[session.scene].actions.map((a)=><button key={a.label} onClick={()=>choose(a)}><span>{a.label}</span><small>{a.minutes} min</small></button>)}</div></section><aside className="panel journal"><h2>{session.name}</h2><p className="muted">{clock(session.minute)}</p><button onClick={()=>persist(session)}>Save journey</button><h3>Journal</h3><ol>{session.journal.slice().reverse().map((entry,i)=><li key={session.journal.length-i}>{entry}</li>)}</ol></aside></div>}
+  {screen==='lab'&&<section className="panel"><button className="back" onClick={()=>go('menu')}>← Main menu</button><h1>Laboratory</h1><p>Isolated tests. Your saved journey is not affected.</p><div className="lab-grid"><article><h2>Session sandbox</h2><p className="muted">{clock(lab.minute)} · {scenes[lab.scene].title}</p><div className="choices">{scenes[lab.scene].actions.map(a=><button key={a.label} onClick={()=>setLab(s=>applyAction(s,a))}>{a.label}</button>)}</div><button onClick={()=>setLab(newSession('Test traveler'))}>Reset sandbox</button></article><article><h2>State inspector</h2><pre>{JSON.stringify(lab,null,2)}</pre></article></div></section>}
+  <footer><span>Unbound · Development preview</span><span role="status">{message}</span></footer>
+ </main>
+}
