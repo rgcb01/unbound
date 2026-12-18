@@ -1,4 +1,5 @@
 import {SAVE_VERSION, type Session} from '../engine/session'
+import {LEGACY_BACKGROUND} from '../engine/background'
 import {createCharacter,isCharacter} from '../engine/character'
 import {isCheckResult} from '../engine/dice'
 // Keep the original storage key to migrate M0 saves in place.
@@ -12,7 +13,7 @@ function migrate(x:unknown):Session|null {
     !['crossroads','shelter','ridge'].includes(s.scene??'')||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
   const rawVersion=(x as {version?:unknown}).version
   if(rawVersion===1)return {...s,version:SAVE_VERSION,rolls:[],character:createCharacter()} as Session
-  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
+  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
   const ids=new Set<string>()
   let lastMinute=0
   for(const r of s.rolls){
@@ -20,8 +21,8 @@ function migrate(x:unknown):Session|null {
     ids.add(r.actionId);lastMinute=r.minute
   }
   if(rawVersion===2)return {...s,version:SAVE_VERSION,character:createCharacter()} as Session
-  if(rawVersion===3){
-    const character={...s.character,heritage:'unbound'}
+  if(rawVersion===3||rawVersion===4){
+    const character={...s.character,...(rawVersion===3?{heritage:'unbound'}:{}),background:LEGACY_BACKGROUND,coins:0}
     return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null
   }
   return isCharacter(s.character)?s as Session:null

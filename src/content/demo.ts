@@ -12,10 +12,26 @@ export const scenes: Record<SceneId,Scene> = {
         failure:{destination:'crossroads',entry:'The ground reveals nothing useful.'},
         'critical-failure':{destination:'crossroads',entry:'Loose earth gives way beneath your boots. You lose the trail entirely.',effects:{health:-5}}
       }}},
+    {label:'Decipher the weathered inscription on the marker.',requiresProfession:'scholar',destination:'crossroads',minutes:10,entry:'You examined the old inscription.',check:{id:'crossroads.inscription',skillId:'enchanting',contexts:['arcane'],request:{skill:'Ancient inscription',dc:12,mode:'normal',modifiers:[]},outcomes:{
+       'critical-success':{destination:'crossroads',entry:'You recognize the inscription and the old route it describes.'},
+       success:{destination:'crossroads',entry:'Your studies help you decipher an old place name.'},
+       partial:{destination:'crossroads',entry:'You recognize a few characters.'},
+       failure:{destination:'crossroads',entry:'The inscription remains obscure.'},
+       'critical-failure':{destination:'crossroads',entry:'Erosion defeats your attempted translation.'}
+    }}},
+    {label:'Recall a caravan route through this valley.',requiresOrigin:'caravan',destination:'crossroads',minutes:5,entry:'Your childhood travels return to mind: shelters like this stood along the old trade road.'},
     {label:'Swim beneath the submerged arch to the shelter.',requires:'waterBreathing',destination:'shelter',minutes:5,resources:{stamina:-10},entry:'You slip beneath the submerged arch and emerge beside the shelter.'},
     {label:'Wait and listen to the forest.',destination:'crossroads',minutes:5,entry:'You waited. The wind moved through the trees.'}]},
-  shelter:{title:'The wayside shelter',text:'An empty stone shelter stands beside the road. A dry bench offers a moment of respite. No one appears to be here.',actions:[
+  shelter:{title:'The wayside shelter',text:'An empty stone shelter stands beside the road. A dry bench offers a moment of respite. A small honesty box beside bundles of firewood requests two coins per bundle. No one appears to be here.',actions:[
     {label:'Rest on the bench.',destination:'shelter',minutes:30,effects:{health:5,stamina:30,magicka:20},entry:'You rested for half an hour.'},
+    {label:'Pay two coins for firewood and warm yourself.',coinCost:2,destination:'shelter',minutes:10,effects:{health:10,stamina:15,magicka:10},entry:'You leave two coins in the honesty box and warm yourself by a small fire.'},
+    {label:'Examine the damaged door hinge using your smithing knowledge.',requiresProfession:'smith',destination:'shelter',minutes:10,entry:'You study the old hinge.',check:{id:'shelter.hinge',skillId:'smithing',contexts:['smithing'],request:{skill:'Smithing',dc:12,mode:'normal',modifiers:[],allowPartial:true},outcomes:{
+      'critical-success':{destination:'shelter',entry:'You identify the flaw and realign the hinge with practiced care.'},
+      success:{destination:'shelter',entry:'You identify the cause of the damaged hinge.'},
+      partial:{destination:'shelter',entry:'You understand part of the problem.'},
+      failure:{destination:'shelter',entry:'The hinge is too corroded for a useful diagnosis.'},
+      'critical-failure':{destination:'shelter',entry:'The hinge resists inspection; you leave it alone.'}
+    }}},
     {label:'Inspect the rusted lock on an empty storage box.',destination:'shelter',minutes:15,entry:'You inspected the box.',check:{id:'shelter.lock',skillId:'lockpicking',request:{skill:'Lockpicking',dc:12,mode:'normal',modifiers:[],allowPartial:true},outcomes:{
       'critical-success':{destination:'shelter',entry:'You open the lock cleanly and study its mechanism. The box is empty.'},
       success:{destination:'shelter',entry:'The lock opens. The box is empty.'},

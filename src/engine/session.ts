@@ -1,7 +1,8 @@
 import {performCheck,type CheckRequest,type CheckResult,type Outcome,type RandomSource} from './dice'
-import {createCharacter,applyDamage,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
+import {createCharacter,changeCoins,applyDamage,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
 import {contextualCheck,hasCapability,type HeritageId,type CheckContext,type Capability,type DamageType} from './ancestry'
-export const SAVE_VERSION = 4
+import {LEGACY_BACKGROUND,ORIGIN_DATA,backgroundCheck,type Background,type ProfessionId,type OriginId} from './background'
+export const SAVE_VERSION = 5
 export type SceneId = 'crossroads' | 'shelter' | 'ridge'
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
@@ -17,19 +18,22 @@ export interface Session {
 }
 interface Consequence {destination:SceneId;entry:string;effects?:ResourceChanges;damage?:{type:DamageType;amount:number}}
 export interface Action extends Consequence {
-  label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;
+  label:string; minutes:number; resources?:ResourceChanges;requires?:Capability;requiresProfession?:ProfessionId;requiresOrigin?:OriginId;coinCost?:number;
   check?:{id:string;request:CheckRequest;skillId?:SkillId;contexts?:readonly CheckContext[];outcomes:Record<Outcome,Consequence>}
 }
-export function newSession(name: string,heritage:HeritageId='unbound'): Session {
+export function newSession(name: string,heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND): Session {
   const trimmed = name.trim()
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
-  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:'crossroads',journal:['Your journey begins at a lonely crossroads.'],rolls:[],character:createCharacter(heritage)}
+  const character=createCharacter(heritage,background)
+  const origin=ORIGIN_DATA[background.origin]
+  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:origin.scene,journal:[origin.intro],rolls:[],character}
 }
 export function isAvailable(session:Session,action:Action):boolean {
-  return (!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
+  return (!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
 }
 export function blockedReason(session:Session,action:Action):string|undefined {
-  if(!isAvailable(session,action))return 'Already resolved.'
+  if(!isAvailable(session,action))return 'This opportunity is unavailable.'
+  if((action.coinCost??0)>session.character.coins)return 'Not enough coin.'
   const resource=resourceBlock(session.character,action.resources)
   return resource?`Not enough ${resource}.`:undefined
 }
@@ -37,12 +41,14 @@ export function applyAction(session: Session, action: Action,source?:RandomSourc
   if (!Number.isSafeInteger(action.minutes) || action.minutes < 0 || !Number.isSafeInteger(session.minute + action.minutes)) throw new Error('Invalid time cost.')
   const blocked=blockedReason(session,action)
   if(blocked)throw new Error(blocked)
-  let character=adjustResources(session.character,action.resources??{})
+  const cost=action.coinCost??0
+  if(!Number.isSafeInteger(cost)||cost<0)throw Error('Invalid coin cost.')
+  let character=adjustResources(changeCoins(session.character,-cost),action.resources??{})
   const minute=session.minute+action.minutes
   if(action.check){
     const skill=action.check.skillId
     const request=skill?withSkillModifier(character,skill,action.check.request):action.check.request
-    const check=performCheck(contextualCheck(character.heritage,request,action.check.contexts),source)
+    const check=performCheck(backgroundCheck(character.background,contextualCheck(character.heritage,request,action.check.contexts),action.check.contexts),source)
     const consequence=action.check.outcomes[check.outcome]
     if(skill)character=gainSkillXp(character,skill,experienceForOutcome(check.outcome))
     character=adjustResources(character,consequence.effects??{})
