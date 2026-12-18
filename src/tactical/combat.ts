@@ -1,5 +1,5 @@
 import {BOARDS,reachable,move as moveBoard,lineOfSight,targetCover,inside,tileAt,TERRAIN,key,neighbors,type TacticalState,type Unit,type Point} from './board'
-import {performCheck,rollDice,isCheckResult,randomFace,type CheckResult,type RandomSource} from '../engine/dice'
+import {performCheck,rollDice,isCheckResult,randomFace,probabilities,modifierTotal,type CheckResult,type RandomSource} from '../engine/dice'
 import {adjustResources,gainSkillXp,experienceForOutcome,withSkillModifier,skillModifier,type Character,type SkillId} from '../engine/character'
 import {resolveDamage,contextualCheck} from '../engine/ancestry'
 import {backgroundCheck} from '../engine/background'
@@ -75,25 +75,51 @@ function moveFighter(b:Battle,to:Point):Battle{
  const c=b.combat,old=current(c),next=moveBoard(combatBoard(c,b.character),to)
  return {...b,combat:append(replace({...c,remaining:next.remaining},old.id,u=>({...u,position:to})),{text:old.name+' moves to '+String.fromCharCode(65+to.x)+(to.y+1)+'.'})}
 }
-function attack(b:Battle,target:string,magic:boolean,source:RandomSource,minute:number):Battle{
- let {combat:c,character,inventory}=b
+// Pure attack preparation shared by preview and resolution. The returned celestial
+// state is only committed by attack(), so hovering never spends a daily power.
+function attackPlan(b:Battle,target:string,magic:boolean,minute:number){
+ const {combat:c,character,inventory}=b
  const a=current(c),t=c.fighters.find(u=>u.id===target)!,isPlayer=a.id==='player',w=isPlayer?weapon(inventory):{name:'Blade',damage:a.faction==='ally'?6:c.boardId==='sanctum'&&a.id==='enemy'?8:4,range:1,skill:'oneHanded' as SkillId}
  const range=magic?5:w.range,skill=magic?'destruction':w.skill,board=combatBoard(c,character).board
- if(!targetValid(b,target,range))throw Error('Invalid attack target.')
  const cover=range>1&&targetCover(board,a.position,t.position),dc=10+(t.guard?2:0)+(cover?2:0)
  let request={skill:magic?'Arcane bolt':w.name,dc,mode:'normal' as const,modifiers:[{label:'Combat training',value:isPlayer?0:1}]}
+ let celestial=character.celestial
  if(isPlayer){
   const ctx=magic?['arcane' as const]:[]
   const contexts=[...ctx,timeContext(minute),living(c).some(u=>u.faction==='ally')?'group' as const:'solo' as const]
   const modified=signCheck(character.celestial,religiousCheck(character.faith,traitCheck(character.traits,backgroundCheck(character.background,contextualCheck(character.heritage,withSkillModifier(character,skill,request),ctx),ctx),contexts),contexts),contexts,minute)
-  request={...modified.request,mode:'normal',modifiers:[...modified.request.modifiers]};character={...character,celestial:modified.celestial}
+  request={...modified.request,mode:'normal',modifiers:[...modified.request.modifiers]};celestial=modified.celestial
+ }
+ return {a,t,isPlayer,w,range,skill,cover,request,celestial}
+}
+function attackDamage(b:Battle,base:number,face:number,critical:boolean,magic:boolean,t:Fighter,isPlayer:boolean){
+ const raw=base+face+(critical?4:0)
+ const scaled=isPlayer&&!magic?Math.round(raw*traitPercent(b.character.traits,'physicalDamage')/100):raw
+ const damage=Math.max(1,scaled-(magic?0:t.armor)-(t.guard?2:0))
+ return t.id==='player'?resolveDamage(b.character.heritage,magic?'arcane':'physical',damage).applied:damage
+}
+export function attackPreview(b:Battle,action:Extract<CombatAction,{kind:'attack'|'bolt'}>,minute=480){
+ const {combat:c,character,inventory}=b,magic=action.kind==='bolt',a=player(c),t=c.fighters.find(u=>u.id===action.target)
+ const range=magic?5:weapon(inventory).range,cost=magic?15:-(adjustedCosts(character.traits,{stamina:-5}).stamina??0)
+ const base={range,cost,resource:magic?'magicka':'stamina',blocked:combatBlocked(b,action),distance:t?distance(a.position,t.position):null}
+ if(!t||t.hp<=0||!hostile(a,t)||c.status!=='active'||current(c).id!=='player')return {...base,check:null}
+ const p=attackPlan(b,t.id,magic,minute),odds=probabilities(p.request),damageBase=magic?6:p.w.damage
+ return {...base,check:{request:p.request,bonus:modifierTotal(p.request.modifiers),hit:odds.success+odds['critical-success'],critical:odds['critical-success'],cover:p.cover,brace:t.guard,sight:lineOfSight(combatBoard(c,character).board,a.position,t.position),damageMin:attackDamage(b,damageBase,1,false,magic,t,true),damageMax:attackDamage(b,damageBase,6,false,magic,t,true),criticalMax:attackDamage(b,damageBase,6,true,magic,t,true)}}
+}
+function attack(b:Battle,target:string,magic:boolean,source:RandomSource,minute:number):Battle{
+ let {combat:c,character,inventory}=b
+ const range=magic?5:current(c).id==='player'?weapon(inventory).range:1
+ if(!targetValid(b,target,range))throw Error('Invalid attack target.')
+ const {a,t,isPlayer,w,skill,cover,request,celestial}=attackPlan(b,target,magic,minute)
+ if(isPlayer){
+  character={...character,celestial}
   character=adjustResources(character,magic?{magicka:-15}:adjustedCosts(character.traits,{stamina:-5}))
   if(!magic&&w.range>1){if(inventory.items.Arrow)inventory=removeItem(inventory,'Arrow');else{inventory=removeItem(inventory,'Arrow bundle');for(let i=0;i<4;i++)inventory=addItem(inventory,'Arrow',character.traits)}}
  }
  const check=performCheck(request,source)
  const hit=check.outcome==='success'||check.outcome==='critical-success'
  let damage=0,damageFace:number|undefined
- if(hit){damageFace=rollDice(6,1,[],source).faces[0];const raw=(magic?6:w.damage)+damageFace+(check.outcome==='critical-success'?4:0);const scaled=isPlayer&&!magic?Math.round(raw*traitPercent(character.traits,'physicalDamage')/100):raw;damage=Math.max(1,scaled-(magic?0:t.armor)-(t.guard?2:0));if(t.id==='player'){damage=resolveDamage(character.heritage,magic?'arcane':'physical',damage).applied;character=adjustResources(character,{health:-damage})}c=replace(c,t.id,u=>({...u,hp:Math.max(0,u.hp-damage)}))}
+ if(hit){damageFace=rollDice(6,1,[],source).faces[0];damage=attackDamage(b,magic?6:w.damage,damageFace,check.outcome==='critical-success',magic,t,isPlayer);if(t.id==='player')character=adjustResources(character,{health:-damage});c=replace(c,t.id,u=>({...u,hp:Math.max(0,u.hp-damage)}))}
  if(isPlayer)character=gainSkillXp(character,skill,experienceForOutcome(check.outcome))
  c=append({...c,acted:true},{text:a.name+' → '+t.name+' · '+(hit?damage+' damage':'miss')+(cover?' · cover':''),check,damageFace,damage})
  return conclude(sync({combat:c,character,inventory}))
