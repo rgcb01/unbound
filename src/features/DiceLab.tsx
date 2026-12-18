@@ -14,7 +14,7 @@ export function DiceLab(){
  const request={skill:'Test check',dc,mode,modifiers:[{label:'Test modifier',value:bonus}],allowPartial:partial}
  const odds=probabilities(request)
  function append(roll:LabRoll){setHistory(old=>[roll,...old])}
- return <section className="dice-lab" aria-label="Dice laboratory"><h2>Dice laboratory</h2><p>Configure a check or roll a dice pool. Results remain local to this laboratory.</p>
+ return <section className="dice-lab" id="dice-lab" aria-label="Dice laboratory"><h2>Dice laboratory</h2><p>Configure a check or roll a dice pool. Results remain local to this laboratory.</p>
  <div className="lab-grid"><article><h3>D20 ability check</h3><div className="dice-controls">
  <label>Difficulty <input type="number" min={1} max={100} value={dc} onChange={e=>setDc(Math.max(1,Math.min(100,Math.trunc(Number(e.target.value)||1))))}/></label>
  <label>Modifier <input type="number" min={-100} max={100} value={bonus} onChange={e=>setBonus(Math.max(-100,Math.min(100,Math.trunc(Number(e.target.value)||0))))}/></label>

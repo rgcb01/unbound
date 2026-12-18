@@ -1,4 +1,5 @@
 import {SAVE_VERSION, type Session} from '../engine/session'
+import {createCharacter,isCharacter} from '../engine/character'
 import {isCheckResult} from '../engine/dice'
 // Keep the original storage key to migrate M0 saves in place.
 export const SAVE_KEY = 'unbound.session.v1'
@@ -10,15 +11,16 @@ function migrate(x:unknown):Session|null {
   if(typeof s.name!=='string'||!s.name.trim()||s.name.length>48||typeof s.minute!=='number'||!Number.isSafeInteger(s.minute)||s.minute<0||
     !['crossroads','shelter','ridge'].includes(s.scene??'')||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
   const rawVersion=(x as {version?:unknown}).version
-  if(rawVersion===1)return {...s,version:SAVE_VERSION,rolls:[]} as Session
-  if(rawVersion!==SAVE_VERSION||!Array.isArray(s.rolls))return null
+  if(rawVersion===1)return {...s,version:SAVE_VERSION,rolls:[],character:createCharacter()} as Session
+  if((rawVersion!==2&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
   const ids=new Set<string>()
   let lastMinute=0
   for(const r of s.rolls){
     if(!r||typeof r.actionId!=='string'||!r.actionId.trim()||ids.has(r.actionId)||typeof r.actor!=='string'||!r.actor.trim()||!Number.isSafeInteger(r.minute)||r.minute<lastMinute||r.minute>s.minute||!isCheckResult(r.check))return null
     ids.add(r.actionId);lastMinute=r.minute
   }
-  return s as Session
+  if(rawVersion===2)return {...s,version:SAVE_VERSION,character:createCharacter()} as Session
+  return isCharacter(s.character)?s as Session:null
 }
 export function loadSession(store:SaveStore):LoadResult {
   try {
