@@ -1,3 +1,4 @@
+import {FaithPanel} from './ReligionLab'
 import {TRAITS} from '../engine/traits'
 import {ORIGIN_DATA,REGION_DATA,PROFESSION_DATA,startingKit} from '../engine/background'
 import {HERITAGES} from '../engine/ancestry'
@@ -12,7 +13,7 @@ export function CharacterPanel({character,onIncrease,expanded=false}:{character:
  <progress aria-label="Level progress" value={character.levelXp} max={xpToLevel(character.level)}/>
  <div className="resources">{RESOURCE_IDS.map(id=>{const r=character.resources[id];return <div key={id} className={'resource '+id}><div><span>{resourceNames[id]}</span><span>{r.current} / {r.max}</span></div><progress aria-label={resourceNames[id]} value={r.current} max={r.max}/></div>})}</div>
  {character.pendingIncreases>0&&<div className="level-allocation"><strong>{character.pendingIncreases} resource increase{character.pendingIncreases>1?'s':''} available</strong><div className="resource-actions">{RESOURCE_IDS.map(id=><button key={id} onClick={()=>onIncrease(id)}>+10 {resourceNames[id]}</button>)}</div></div>}
- <details open={expanded?true:undefined}><summary>Skills (18)</summary><div className="skill-groups">{SKILL_GROUPS.map(group=><div key={group.label}><h4>{group.label}</h4>{group.skills.map(([id,label])=>{const s=character.skills[id];return <div className="skill-row" key={id}><div><span>{label}</span><small>{s.rank} · {signed(skillModifier(s.rank))}</small></div><progress aria-label={label+' experience'} value={s.rank===100?1:s.xp} max={xpToNext(s.rank)||1}/></div>})}</div>)}</div></details>
+ <FaithPanel faith={character.faith}/><details open={expanded?true:undefined}><summary>Skills (18)</summary><div className="skill-groups">{SKILL_GROUPS.map(group=><div key={group.label}><h4>{group.label}</h4>{group.skills.map(([id,label])=>{const s=character.skills[id];return <div className="skill-row" key={id}><div><span>{label}</span><small>{s.rank} · {signed(skillModifier(s.rank))}</small></div><progress aria-label={label+' experience'} value={s.rank===100?1:s.xp} max={xpToNext(s.rank)||1}/></div>})}</div>)}</div></details>
  </section>
 }
 export function CharacterLab(){

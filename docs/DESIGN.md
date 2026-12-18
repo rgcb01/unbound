@@ -72,3 +72,11 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Fortunate currently uses +1 checks/+15% purchase prices, rather than a reroll; story attempts remain non-repeatable.
 - Version 6 saves retain M0–M4 data with an empty trait selection. New saves validate all conflicts and resource baselines.
 - Trait laboratory compares two otherwise identical characters with zero versus selected traits, displays exact chances, actual resource/XP/travel/price outputs, deferred derived stats, and roll results. All prior laboratories stay available.
+
+## M6 religion policy
+- Original pantheon of fifteen deities: nine of the Ninefold Covenant and six Old Powers. Optional nonreligious path, no race/class restriction. Deities have distinct domains, approved and forbidden deeds, and contextual blessings.
+- Starting favor 20, range 0–100. Prayer +5, approved deed +8, forbidden deed −15. Positive rewards are limited to once per deed per in-world day; repeated transgressions still lose favor. Neutral deeds do not change favor. Devout adds +25% gain/+50% loss, rounded to the nearest integer.
+- Conditional check blessings are inactive under 50 favor, +1 at 50–74 and +2 at 75–100, only for a matching context. Named modifiers are included in the authoritative roll log. A favor loss can immediately remove the blessing.
+- Wayside shrine supports daily prayer, paid alms, renunciation and conversion, plus a deliberate irreverent choice. A change of faith is permitted once per in-world day at the shrine; the new path starts at 10 favor (or 0 with none), history resets. Daily prayer uses the action completion day; prayer options show the daily lock. Travel, successful bandage, study and craft actions trigger their corresponding deeds. No passive decay or religious questlines yet.
+- Version 7 saves retain previous progress with a neutral faith and preserve new favor, rewarded days, conversion cooldown and last 30 devotion records. No retroactive benefits.
+- Religion laboratory compares all deities by deed, tests actual devotion, time advancement, conversion, Devout modifiers and blessing checks. Existing trait laboratory marks favor modifiers as live, all prior labs remain available.

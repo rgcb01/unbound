@@ -2,6 +2,7 @@ import type {CheckRequest,Outcome} from './dice'
 import {initialRank,initialResource,isHeritageId,resolveDamage,type HeritageId,type DamageType} from './ancestry'
 import {LEGACY_BACKGROUND,ORIGIN_DATA,backgroundRank,isBackground,type Background} from './background'
 import {traitResource,traitExperience,isTraitSelection,traitSelectionError,type TraitId} from './traits'
+import {createFaith,isFaith,type Faith,type FaithId} from './religion'
 export const SKILL_GROUPS = [
   {label:'Warrior',skills:[['oneHanded','One-handed'],['twoHanded','Two-handed'],['archery','Archery'],['block','Block'],['heavyArmor','Heavy armor'],['smithing','Smithing']]},
   {label:'Mage',skills:[['alteration','Alteration'],['conjuration','Conjuration'],['destruction','Destruction'],['illusion','Illusion'],['restoration','Restoration'],['enchanting','Enchanting']]},
@@ -17,6 +18,7 @@ export interface Character {
  readonly heritage:HeritageId
  readonly background:Background
  readonly traits:readonly TraitId[]
+ readonly faith:Faith
  readonly coins:number
  readonly skills:Readonly<Record<SkillId,Skill>>
  readonly resources:Readonly<Record<ResourceId,Resource>>
@@ -28,12 +30,12 @@ export const xpToLevel=(level:number)=>4+level
 export function skillLabel(id:SkillId){return SKILLS.find(s=>s.id===id)!.label}
 export function skillModifier(rank:number){return Math.floor((rank-15)/10)}
 export function skillTier(rank:number){return rank>=100?'Master':rank>=75?'Expert':rank>=50?'Adept':rank>=25?'Apprentice':'Novice'}
-export function createCharacter(heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[]):Character {
+export function createCharacter(heritage:HeritageId='unbound',background:Background=LEGACY_BACKGROUND,traits:readonly TraitId[]=[],deity:FaithId='none'):Character {
  if(!isHeritageId(heritage)||!isBackground(background))throw Error('Unknown character identity.')
  const invalid=traitSelectionError(traits);if(invalid)throw Error(invalid)
  const skills=Object.fromEntries(SKILLS.map(s=>[s.id,{rank:initialRank(heritage,s.id)+backgroundRank(background,s.id),xp:0}])) as Record<SkillId,Skill>
  const resources=Object.fromEntries(RESOURCE_IDS.map(id=>[id,{current:initialResource(heritage,id)+traitResource(traits,id),max:initialResource(heritage,id)+traitResource(traits,id)}])) as Record<ResourceId,Resource>
- return {heritage,background:{...background},traits:[...traits],coins:ORIGIN_DATA[background.origin].coins,skills,resources,level:1,levelXp:0,pendingIncreases:0}
+ return {heritage,background:{...background},traits:[...traits],faith:createFaith(deity),coins:ORIGIN_DATA[background.origin].coins,skills,resources,level:1,levelXp:0,pendingIncreases:0}
 }
 export function gainSkillXp(character:Character,id:SkillId,amount:number):Character {
  if(!SKILLS.some(s=>s.id===id)||!Number.isSafeInteger(amount)||amount<0||amount>100000)throw Error('Invalid skill experience.')
@@ -83,7 +85,7 @@ export function changeCoins(character:Character,amount:number):Character {
 export function isCharacter(value:unknown):value is Character {
  if(!value||typeof value!=='object')return false
  const c=value as Character
- if(!isHeritageId(c.heritage)||!isBackground(c.background)||!isTraitSelection(c.traits)||!Number.isSafeInteger(c.coins)||c.coins<0||!Number.isSafeInteger(c.level)||c.level<1||c.level>100||!Number.isSafeInteger(c.levelXp)||c.levelXp<0||c.levelXp>=xpToLevel(c.level)||!Number.isSafeInteger(c.pendingIncreases)||c.pendingIncreases<0||c.pendingIncreases>=c.level||!c.skills||!c.resources)return false
+ if(!isHeritageId(c.heritage)||!isBackground(c.background)||!isTraitSelection(c.traits)||!isFaith(c.faith)||!Number.isSafeInteger(c.coins)||c.coins<0||!Number.isSafeInteger(c.level)||c.level<1||c.level>100||!Number.isSafeInteger(c.levelXp)||c.levelXp<0||c.levelXp>=xpToLevel(c.level)||!Number.isSafeInteger(c.pendingIncreases)||c.pendingIncreases<0||c.pendingIncreases>=c.level||!c.skills||!c.resources)return false
  if(Object.keys(c.skills).length!==SKILLS.length||Object.keys(c.resources).length!==RESOURCE_IDS.length)return false
  for(const {id} of SKILLS){
   const s=c.skills[id]
