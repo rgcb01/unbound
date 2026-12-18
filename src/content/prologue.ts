@@ -45,6 +45,7 @@ const data:Record<Here,Scene>={
  roll('watchtower','Descend the ridge path','ridge','sneak',12,escape('escapedTower','You follow the narrow ridge to the woodland.'),{destination:'watchtower',entry:'Loose rock forces you back. The maintenance road remains open.',damage:{type:'physical',amount:5}}),
  walk('courtyard','Return to the courtyard')]},
  woodland:{title:'Beyond the garrison',text:'The storm is lifting. Smoke rises from a village downriver, and the old trade road crosses the woodland.',describe:w=>'You are free. '+(w.flags.includes('clearedPapers')?'Your travel papers were cleared. ':'The hearing never cleared your travel papers. ')+(w.flags.includes('rescuedWorker')?'The worker survived with your help. ':' ')+(w.flags.includes('litBeacon')?'The beacon guided the rescue effort.':''),actions:[
+ a('woodland','Search the stranded supply pack','You recover a dry healing draught from a stranded pack.',{condition:{none:['roadSupplies']},world:{flags:['roadSupplies']},grantItem:'Healing draught'}),
  walk('village','Follow the river to Alderbridge'),walk('crossroads','Travel independently to the old crossroads'),walk('shelter','Find shelter and recover')]}
 }
 export const prologueScenes=Object.fromEntries(Object.entries(data).map(([id,s])=>[id,{...s,actions:s.actions.map(x=>({...x,from:id as Here}))}])) as Record<Here,Scene>

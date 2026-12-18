@@ -35,7 +35,7 @@ function conclude(b:Battle):Battle{
  if(player(c).hp<=0)return {...b,combat:append({...c,status:'lost'}, {text:'You fall. The encounter is lost.'})}
  if(!living(c).some(u=>u.faction==='enemy')){
   const loot:Record<string,number>={}
-  for(const u of c.fighters.filter(u=>u.faction==='enemy'&&u.hp===0)){const id=u.id==='enemy'?'Iron dagger':'Wooden shield';loot[id]=(loot[id]??0)+1}
+  for(const u of c.fighters.filter(u=>u.faction==='enemy'&&u.hp===0)){const id=c.boardId==='sanctum'?(u.id==='enemy'?'Bronze pressure core':'Relay crystal'):(u.id==='enemy'?'Iron dagger':'Wooden shield');loot[id]=(loot[id]??0)+1}
   return {...b,combat:append({...c,status:'won',loot},{text:'The opponents are defeated. Their equipment can be recovered.'})}
  }
  return b
@@ -43,7 +43,7 @@ function conclude(b:Battle):Battle{
 export function createBattle(character:Character,inventory:Inventory,name:string,boardId='yard',source:RandomSource=randomFace,minute=480):Battle{
  if(character.resources.health.current<=0)throw Error('You cannot fight with zero health.')
  const b=BOARDS.find(x=>x.id===boardId);if(!b)throw Error('Unknown battlefield.')
- const fighters:Fighter[]=b.units.map(u=>({...u,name:u.id==='player'?name:u.id==='ally'?(boardId==='ruin'?'Village scout':'Evacuation guard'):u.id==='enemy'?(boardId==='ruin'?'Archive scavenger':'Looting raider'):(boardId==='ruin'?'Archive lookout':'Raider lookout'),hp:u.id==='player'?character.resources.health.current:u.faction==='ally'?26:18,maxHp:u.id==='player'?character.resources.health.max:u.faction==='ally'?26:18,armor:u.id==='player'?armor(inventory):u.faction==='ally'?2:1,guard:false}))
+ const fighters:Fighter[]=b.units.map(u=>({...u,name:u.id==='player'?name:boardId==='sanctum'?u.name:u.id==='ally'?(boardId==='ruin'?'Village scout':'Evacuation guard'):u.id==='enemy'?(boardId==='ruin'?'Archive scavenger':'Looting raider'):(boardId==='ruin'?'Archive lookout':'Raider lookout'),hp:u.id==='player'?character.resources.health.current:u.faction==='ally'?26:boardId==='sanctum'?(u.id==='enemy'?38:18):18,maxHp:u.id==='player'?character.resources.health.max:u.faction==='ally'?26:boardId==='sanctum'?(u.id==='enemy'?38:18):18,armor:u.id==='player'?armor(inventory):u.faction==='ally'?2:boardId==='sanctum'?(u.id==='enemy'?4:2):1,guard:false}))
  const initiative=fighters.map(u=>{const face=rollDice(20,1,[],source).faces[0],bonus=u.id==='player'?skillModifier(character.skills.sneak.rank):0;return {id:u.id,face,bonus,total:face+bonus}}).sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id))
  const combat:Combat={boardId,fighters,initiative,turn:0,round:1,remaining:budget(fighters.find(u=>u.id===initiative[0].id)!,character),acted:false,status:'active',log:[{text:'Initiative rolled. The encounter begins.'}],loot:{}}
  return runNpcTurns({combat,character,inventory},source,minute)
@@ -58,7 +58,7 @@ export function combatBlocked(b:Battle,a:CombatAction):string|undefined{
  if(c.status!=='active'||current(c).id!=='player')return 'It is not your turn.'
  if(a.kind==='move')return (reachable(combatBoard(c,b.character)).get(key(a.to))?.cost??0)>0?undefined:'Unreachable destination.'
  if(a.kind==='end')return
- if(a.kind==='retreat')return (c.boardId==='ruin'?player(c).position.x===1&&player(c).position.y===5:player(c).position.y===combatBoard(c,b.character).board.height-1)?undefined:c.boardId==='ruin'?'Reach the entrance at B6 to withdraw.':'Reach the southern edge to withdraw.'
+ if(a.kind==='retreat')return (c.boardId==='sanctum'?player(c).position.x===1&&player(c).position.y===6:c.boardId==='ruin'?player(c).position.x===1&&player(c).position.y===5:player(c).position.y===combatBoard(c,b.character).board.height-1)?undefined:c.boardId==='sanctum'?'Reach the entrance at B7 to withdraw.':c.boardId==='ruin'?'Reach the entrance at B6 to withdraw.':'Reach the southern edge to withdraw.'
  if(c.acted)return 'Action already spent.'
  if(a.kind==='attack'){
   const w=weapon(b.inventory)
@@ -77,7 +77,7 @@ function moveFighter(b:Battle,to:Point):Battle{
 }
 function attack(b:Battle,target:string,magic:boolean,source:RandomSource,minute:number):Battle{
  let {combat:c,character,inventory}=b
- const a=current(c),t=c.fighters.find(u=>u.id===target)!,isPlayer=a.id==='player',w=isPlayer?weapon(inventory):{name:'Blade',damage:a.faction==='ally'?6:4,range:1,skill:'oneHanded' as SkillId}
+ const a=current(c),t=c.fighters.find(u=>u.id===target)!,isPlayer=a.id==='player',w=isPlayer?weapon(inventory):{name:'Blade',damage:a.faction==='ally'?6:c.boardId==='sanctum'&&a.id==='enemy'?8:4,range:1,skill:'oneHanded' as SkillId}
  const range=magic?5:w.range,skill=magic?'destruction':w.skill,board=combatBoard(c,character).board
  if(!targetValid(b,target,range))throw Error('Invalid attack target.')
  const cover=range>1&&targetCover(board,a.position,t.position),dc=10+(t.guard?2:0)+(cover?2:0)
@@ -135,14 +135,14 @@ export function battleAction(b:Battle,a:CombatAction,source:RandomSource=randomF
 }
 export function isCombat(x:unknown,character:Character,inventory:Inventory):x is Combat{
  try{
-  const c=x as Combat,b=BOARDS.find(b=>b.id===c.boardId);if(!b||!['active','won','lost','retreated'].includes(c.status)||!Number.isSafeInteger(c.round)||c.round<1||!Number.isInteger(c.turn)||c.turn<0||c.turn>=4||typeof c.acted!=='boolean'||!Array.isArray(c.fighters)||c.fighters.length!==4||!Array.isArray(c.initiative)||c.initiative.length!==4)return false
-  if(new Set(c.fighters.map(u=>u.id)).size!==4||new Set(c.initiative.map(i=>i.id)).size!==4||new Set(living(c).map(u=>key(u.position))).size!==living(c).length)return false
+  const c=x as Combat,b=BOARDS.find(b=>b.id===c.boardId);if(!b||!['active','won','lost','retreated'].includes(c.status)||!Number.isSafeInteger(c.round)||c.round<1||!Number.isInteger(c.turn)||c.turn<0||c.turn>=b.units.length||typeof c.acted!=='boolean'||!Array.isArray(c.fighters)||c.fighters.length!==b.units.length||!Array.isArray(c.initiative)||c.initiative.length!==b.units.length)return false
+  if(new Set(c.fighters.map(u=>u.id)).size!==b.units.length||new Set(c.initiative.map(i=>i.id)).size!==b.units.length||new Set(living(c).map(u=>key(u.position))).size!==living(c).length)return false
   if(!c.fighters.every(u=>b.units.some(p=>p.id===u.id&&p.faction===u.faction)&&typeof u.name==='string'&&inside(b,u.position)&&!TERRAIN[tileAt(b,u.position).terrain].blocked&&Number.isInteger(u.hp)&&u.hp>=0&&Number.isInteger(u.maxHp)&&u.maxHp>0&&u.hp<=u.maxHp&&Number.isInteger(u.armor)&&u.armor>=0&&typeof u.guard==='boolean'))return false
   if(!c.initiative.every((i,n)=>c.fighters.some(u=>u.id===i.id)&&Number.isInteger(i.face)&&i.face>=1&&i.face<=20&&Number.isInteger(i.bonus)&&i.total===i.face+i.bonus&&(n===0||c.initiative[n-1].total>=i.total)))return false
   if(player(c).hp!==character.resources.health.current||player(c).maxHp!==character.resources.health.max||player(c).armor!==armor(inventory)||!Number.isInteger(c.remaining)||c.remaining<0||c.remaining>budget(current(c),character))return false
   if(c.status==='active'&&(current(c).id!=='player'||player(c).hp<=0||!living(c).some(u=>u.faction==='enemy')))return false
   if(c.status==='won'&&living(c).some(u=>u.faction==='enemy')||c.status==='lost'&&player(c).hp!==0)return false
-  if(!c.loot||Object.entries(c.loot).some(([id,n])=>!['Iron dagger','Wooden shield'].includes(id)||n!==1||c.status!=='won'))return false
+  if(!c.loot||Object.entries(c.loot).some(([id,n])=>!(c.boardId==='sanctum'?['Bronze pressure core','Relay crystal']:['Iron dagger','Wooden shield']).includes(id)||n!==1||c.status!=='won'))return false
   return Array.isArray(c.log)&&c.log.length<=150&&c.log.every(l=>typeof l.text==='string'&&(!l.check||isCheckResult(l.check))&&(l.damageFace===undefined||Number.isInteger(l.damageFace)&&l.damageFace>=1&&l.damageFace<=6)&&(l.healFace===undefined||Number.isInteger(l.healFace)&&l.healFace>=1&&l.healFace<=8)&&(l.damage===undefined||Number.isInteger(l.damage)&&l.damage>=0))
  }catch{return false}
 }
