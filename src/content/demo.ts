@@ -51,7 +51,7 @@ export const scenes: Record<SceneId,Scene> = {
     }}},
     {label:'Survey the unlit recess without a lantern.',requires:'lowLightVision',destination:'shelter',minutes:5,entry:'Your eyes adjust to the dark; you notice a weathered trail marker.'},
     {label:'Return to the crossroads.',activities:['travel'],deed:'travel',destination:'crossroads',minutes:15,entry:'You returned to the crossroads.'}]},
-  ridge:{title:'The overlooking ridge',text:'The valley opens beneath you. A river winds between distant hills. For now, the path ends among loose stones.',actions:[
+  ridge:{title:'The overlooking ridge',text:'The valley opens beneath you. A river winds between distant hills. A weathered standing marker bears a pattern of unfamiliar stars. For now, the path ends among loose stones.',actions:[
     {label:'Test the wind on the exposed ledge.',destination:'ridge',minutes:10,entry:'The icy wind bites at your exposed skin.',damage:{type:'frost',amount:10}},
     {label:'Take a moment to observe the landscape.',destination:'ridge',minutes:10,entry:'You paused to observe the valley.'},
     {label:'Descend to the crossroads.',activities:['travel'],deed:'travel',destination:'crossroads',minutes:25,entry:'You descended to the crossroads.'}]}
