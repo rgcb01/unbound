@@ -45,7 +45,7 @@ export const REGION_DATA:Readonly<Record<RegionId,Region>>={
 export const PROFESSION_DATA:Readonly<Record<ProfessionId,Profession>>={
  smith:{name:'Smith',description:'Trained in metalwork and tool maintenance.',primary:'smithing',secondary:'heavyArmor',context:'smithing',kit:kit('Smithing hammer','Tongs')},
  alchemist:{name:'Alchemist',description:'Learned to prepare remedies and identify ingredients.',primary:'alchemy',secondary:'restoration',context:'wilderness',kit:kit('Mortar and pestle','Ingredient pouch')},
- hunter:{name:'Hunter',description:'Read tracks and hunt with patience.',primary:'archery',secondary:'sneak',context:'wilderness',kit:kit('Hunting bow','Skinning knife')},
+ hunter:{name:'Hunter',description:'Read tracks and hunt with patience.',primary:'archery',secondary:'sneak',context:'wilderness',kit:kit('Hunting bow','Skinning knife','Arrow bundle')},
  mercenary:{name:'Mercenary',description:'Earned a living guarding others and fighting for coin.',primary:'oneHanded',secondary:'heavyArmor',context:'endurance',kit:kit('Travel sword','Leather vest')},
  thief:{name:'Thief',description:'Learned locks and ways of avoiding attention.',primary:'lockpicking',secondary:'pickpocket',context:'shadow',kit:kit('Lockpicks','Dark cloak')},
  priest:{name:'Priest',description:'Studied ritual practice and healing; faith is chosen separately.',primary:'restoration',secondary:'alteration',context:'warding',kit:kit('Prayer book','Simple robes')},

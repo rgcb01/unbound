@@ -1,4 +1,4 @@
-export const FLAGS=['ledger','repairAdvice','trail','sidePassage','repairPassage','heardKeeper','suspicious','helpedMara','channelKnown','askedGuard','freedHands','clearedPapers','crisis','volunteered','rescuedWorker','maintenanceKey','usedSupplies','litBeacon','escapedRoad','escapedWater','escapedTower'] as const
+export const FLAGS=['ledger','repairAdvice','trail','sidePassage','repairPassage','heardKeeper','suspicious','helpedMara','channelKnown','askedGuard','freedHands','clearedPapers','crisis','volunteered','rescuedWorker','maintenanceKey','usedSupplies','litBeacon','escapedRoad','escapedWater','escapedTower','skirmishWon','skirmishRetreated'] as const
 export const NPCS=['ilen','bera','tavin','voss','ren','mara','elric'] as const
 export const STAGES=['unknown','offered','accepted','completed'] as const
 export const RESOLUTIONS=['negotiated','paid','stealth','evidence','repair','intimidated'] as const
