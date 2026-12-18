@@ -1,6 +1,9 @@
 import type { Action, SceneId } from '../engine/session'
-export interface Scene { title:string; text:string; actions:Action[] }
+import {adventureScenes} from './adventure'
+import type {World} from '../engine/world'
+export interface Scene { title:string; text:string; actions:Action[]; speaker?:string;describe?:(world:World)=>string }
 export const scenes: Record<SceneId,Scene> = {
+  ...adventureScenes,
   crossroads:{title:'The old crossroads',text:'A cold wind sweeps through the pines. The road divides beside a weathered milestone. A lantern glows in a distant shelter, and a narrow trail climbs towards the ridge.',actions:[
     {label:'Follow the lantern towards the shelter.',activities:['travel'],deed:'travel',destination:'shelter',minutes:15,entry:'You followed the lantern to an empty shelter.'},
     {label:'Climb the ridge to survey the valley.',activities:['travel'],deed:'travel',destination:'ridge',minutes:25,resources:{stamina:-20},entry:'You climbed the ridge and surveyed the valley.'},
@@ -21,7 +24,8 @@ export const scenes: Record<SceneId,Scene> = {
     }}},
     {label:'Recall a caravan route through this valley.',requiresOrigin:'caravan',destination:'crossroads',minutes:5,entry:'Your childhood travels return to mind: shelters like this stood along the old trade road.'},
     {label:'Swim beneath the submerged arch to the shelter.',activities:['travel'],deed:'travel',requires:'waterBreathing',destination:'shelter',minutes:5,resources:{stamina:-10},entry:'You slip beneath the submerged arch and emerge beside the shelter.'},
-    {label:'Wait and listen to the forest.',destination:'crossroads',minutes:5,entry:'You waited. The wind moved through the trees.'}]},
+    {label:'Wait and listen to the forest.',destination:'crossroads',minutes:5,entry:'You waited. The wind moved through the trees.'},
+    {from:'crossroads',label:'Travel to Alderbridge.',activities:['travel'],destination:'village',minutes:20,entry:'You reach Alderbridge.'}]},
   shelter:{title:'The wayside shelter',text:'An empty stone shelter stands beside the road. A dry bench offers a moment of respite. A modest shrine stands in a niche. A small honesty box beside bundles of firewood requests two coins per bundle. No one appears to be here.',actions:[
     {label:'Rest on the bench.',activities:['rest'],destination:'shelter',minutes:30,effects:{health:5,stamina:30,magicka:20},entry:'You rested for half an hour.'},
     {label:'Pray quietly at the wayside shrine.',requiresFaith:true,dailyPrayer:true,deed:'prayer',destination:'shelter',minutes:5,entry:'You offer a quiet prayer at the shrine.'},

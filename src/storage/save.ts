@@ -1,4 +1,5 @@
-import {SAVE_VERSION, type Session} from '../engine/session'
+import {SAVE_VERSION, SCENE_IDS, type Session} from '../engine/session'
+import {createWorld,isWorld} from '../engine/world'
 import {createCelestial} from '../engine/constellation'
 import {createFaith} from '../engine/religion'
 import {LEGACY_BACKGROUND} from '../engine/background'
@@ -12,30 +13,31 @@ function migrate(x:unknown):Session|null {
   if(typeof x!=='object'||x===null)return null
   const s=x as Partial<Session>&{version?:number}
   if(typeof s.name!=='string'||!s.name.trim()||s.name.length>48||typeof s.minute!=='number'||!Number.isSafeInteger(s.minute)||s.minute<0||
-    !['crossroads','shelter','ridge'].includes(s.scene??'')||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
+    !SCENE_IDS.some(id=>id===s.scene)||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
   const rawVersion=(x as {version?:unknown}).version
-  if(rawVersion===1)return {...s,version:SAVE_VERSION,rolls:[],character:createCharacter()} as Session
-  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==7&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
+  if(rawVersion===1)return {...s,version:SAVE_VERSION,world:createWorld(),rolls:[],character:createCharacter()} as Session
+  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==6&&rawVersion!==7&&rawVersion!==8&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
   const ids=new Set<string>()
   let lastMinute=0
   for(const r of s.rolls){
     if(!r||typeof r.actionId!=='string'||!r.actionId.trim()||ids.has(r.actionId)||typeof r.actor!=='string'||!r.actor.trim()||!Number.isSafeInteger(r.minute)||r.minute<lastMinute||r.minute>s.minute||!isCheckResult(r.check))return null
     ids.add(r.actionId);lastMinute=r.minute
   }
-  if(rawVersion===2)return {...s,version:SAVE_VERSION,character:createCharacter()} as Session
+  if(rawVersion===2)return {...s,version:SAVE_VERSION,world:createWorld(),character:createCharacter()} as Session
   if(rawVersion===3||rawVersion===4){
     const character={...s.character,...(rawVersion===3?{heritage:'unbound'}:{}),background:LEGACY_BACKGROUND,coins:0,traits:[],faith:createFaith(),celestial:createCelestial()}
-    return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null
+    return isCharacter(character)?{...s,version:SAVE_VERSION,world:createWorld(),character} as Session:null
   }
-  if(rawVersion===5){const character={...s.character,traits:[],faith:createFaith(),celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
-  if(rawVersion===6){const character={...s.character,faith:createFaith(),celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
-  if(rawVersion===7){const character={...s.character,celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
+  if(rawVersion===5){const character={...s.character,traits:[],faith:createFaith(),celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,world:createWorld(),character} as Session:null}
+  if(rawVersion===6){const character={...s.character,faith:createFaith(),celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,world:createWorld(),character} as Session:null}
+  if(rawVersion===7){const character={...s.character,celestial:createCelestial()};return isCharacter(character)?{...s,version:SAVE_VERSION,world:createWorld(),character} as Session:null}
   if(!isCharacter(s.character))return null
   const faith=s.character.faith,day=Math.floor(s.minute/1440)
   if((faith.lastConversionDay!==null&&faith.lastConversionDay>day)||Object.values(faith.rewardedDays).some(d=>d>day)||faith.history.some(r=>r.minute>s.minute!))return null
   const celestial=s.character.celestial
   if([celestial.lastPowerDay,celestial.lastAttuneDay,celestial.chargeDay].some(d=>d!==null&&d>day))return null
-  return s as Session
+  if(rawVersion===8)return {...s,version:SAVE_VERSION,world:createWorld()} as Session
+  return isWorld(s.world)?s as Session:null
 }
 export function loadSession(store:SaveStore):LoadResult {
   try {

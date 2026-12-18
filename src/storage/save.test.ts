@@ -1,3 +1,4 @@
+import {createWorld} from '../engine/world'
 import {describe,it,expect} from 'vitest'
 import {newSession,applyAction,useCelestialPower} from '../engine/session'
 import {createCharacter,gainSkillXp} from '../engine/character'
@@ -13,12 +14,12 @@ describe('local save',()=>{
 })
 
 describe('save migration and roll integrity',()=>{
- it('loads M0 saves without losing progress',()=>{const s=store();const old={version:1,name:'Nara',minute:900,scene:'ridge',journal:['Past event']};s.setItem(SAVE_KEY,JSON.stringify(old));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:8,rolls:[],character:createCharacter()}})})
+ it('loads M0 saves without losing progress',()=>{const s=store();const old={version:1,name:'Nara',minute:900,scene:'ridge',journal:['Past event']};s.setItem(SAVE_KEY,JSON.stringify(old));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:9,world:createWorld(),rolls:[],character:createCharacter()}})})
  it('round trips the check log and rejects tampered totals',()=>{const s=store(),a=scenes.crossroads.actions.find(a=>a.check)!;const session=applyAction(newSession('Nara'),a,()=>12);saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session});s.setItem(SAVE_KEY,JSON.stringify({...session,rolls:session.rolls.map(r=>({...r,check:{...r.check,total:99}}))}));expect(loadSession(s).kind).toBe('error')})
 })
 
 describe('character save schema',()=>{
- it('migrates M1 saves retaining previous roll history',()=>{const s=store();const current=applyAction(newSession('Nara'),scenes.crossroads.actions.find(a=>a.check)!,()=>15);const {character:_,...old}=current;s.setItem(SAVE_KEY,JSON.stringify({...old,version:2}));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:8,character:createCharacter()}})})
+ it('migrates M1 saves retaining previous roll history',()=>{const s=store();const current=applyAction(newSession('Nara'),scenes.crossroads.actions.find(a=>a.check)!,()=>15);const {character:_,...old}=current;s.setItem(SAVE_KEY,JSON.stringify({...old,version:2}));expect(loadSession(s)).toEqual({kind:'ok',session:{...old,version:9,world:createWorld(),character:createCharacter()}})})
  it('persists progression and rejects invalid character data',()=>{const s=store(),session=newSession('A'),advanced={...session,character:gainSkillXp(session.character,'speech',500)};saveSession(s,advanced);expect(loadSession(s)).toEqual({kind:'ok',session:advanced});s.setItem(SAVE_KEY,JSON.stringify({...advanced,character:{...advanced.character,level:99}}));expect(loadSession(s).kind).toBe('error')})
 })
 
@@ -45,4 +46,9 @@ describe('faith migration',()=>{
 describe('constellation migration',()=>{
  it('preserves v7 faith and progress with no retroactive celestial choice',()=>{const s=store(),session=newSession('A','orc',undefined,['porter'],'justicar');const {celestial:_,...oldCharacter}=session.character;s.setItem(SAVE_KEY,JSON.stringify({...session,version:7,character:oldCharacter}));expect(loadSession(s)).toEqual({kind:'ok',session})})
  it('persists daily usage and rejects a future power use',()=>{const s=store(),session=useCelestialPower(newSession('A','orc',undefined,[],'justicar','lantern'));saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session});s.setItem(SAVE_KEY,JSON.stringify({...session,character:{...session.character,celestial:{...session.character.celestial,lastPowerDay:9,chargeDay:9}}}));expect(loadSession(s).kind).toBe('error')})
+})
+
+describe('adventure migration',()=>{
+ it('migrates v8 without losing existing progress',()=>{const s=store(),session=newSession('A','orc');const {world:_,...old}=session;s.setItem(SAVE_KEY,JSON.stringify({...old,version:8}));expect(loadSession(s)).toEqual({kind:'ok',session})})
+ it('rejects an invalid quest state',()=>{const s=store(),session=newSession('A');s.setItem(SAVE_KEY,JSON.stringify({...session,world:{...session.world,quest:'completed'}}));expect(loadSession(s).kind).toBe('error')})
 })
