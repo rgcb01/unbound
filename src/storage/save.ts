@@ -13,7 +13,7 @@ function migrate(x:unknown):Session|null {
     !['crossroads','shelter','ridge'].includes(s.scene??'')||!Array.isArray(s.journal)||!s.journal.every(v=>typeof v==='string'))return null
   const rawVersion=(x as {version?:unknown}).version
   if(rawVersion===1)return {...s,version:SAVE_VERSION,rolls:[],character:createCharacter()} as Session
-  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
+  if((rawVersion!==2&&rawVersion!==3&&rawVersion!==4&&rawVersion!==5&&rawVersion!==SAVE_VERSION)||!Array.isArray(s.rolls))return null
   const ids=new Set<string>()
   let lastMinute=0
   for(const r of s.rolls){
@@ -22,9 +22,10 @@ function migrate(x:unknown):Session|null {
   }
   if(rawVersion===2)return {...s,version:SAVE_VERSION,character:createCharacter()} as Session
   if(rawVersion===3||rawVersion===4){
-    const character={...s.character,...(rawVersion===3?{heritage:'unbound'}:{}),background:LEGACY_BACKGROUND,coins:0}
+    const character={...s.character,...(rawVersion===3?{heritage:'unbound'}:{}),background:LEGACY_BACKGROUND,coins:0,traits:[]}
     return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null
   }
+  if(rawVersion===5){const character={...s.character,traits:[]};return isCharacter(character)?{...s,version:SAVE_VERSION,character} as Session:null}
   return isCharacter(s.character)?s as Session:null
 }
 export function loadSession(store:SaveStore):LoadResult {
