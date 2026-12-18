@@ -36,7 +36,7 @@ export function newSession(name: string,heritage:HeritageId='unbound',background
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
   const character=createCharacter(heritage,background,traits,deity,sign)
   const origin=ORIGIN_DATA[background.origin]
-  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a frontier garrison while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld(),inventory:newInventory(background)}
+  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a garrison at Helgen while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld(),inventory:newInventory(background)}
 }
 export function isAvailable(session:Session,action:Action):boolean {
   return !session.combat&&(!action.requiresItem||!!session.inventory.items[action.requiresItem])&&(!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))

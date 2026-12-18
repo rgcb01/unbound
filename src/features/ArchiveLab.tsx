@@ -9,7 +9,7 @@ const CombatPanel=lazy(()=>import('./CombatPanel').then(m=>({default:m.CombatPan
 export function archivePreset(preset:string):Session{
  let s=newSession('Archive tester','heartlander',DEFAULT_BACKGROUND)
  const step=(label:string,face=20)=>{const action=scenes[s.scene].actions.find(a=>a.label===label);if(!action)throw Error('Missing action '+label);s=applyAction(s,action,()=>face)}
- step('Travel to Alderbridge.');step('Visit the steward');step('Ask about the damaged floodgate');step('Accept the floodgate contract');step('Return to the village square');step('Follow the old floodway trail');step('Approach the Silt Archive')
+ step('Travel to Riverwood.');step('Visit the mill foreman');step('Ask about the damaged floodgate');step('Accept the floodgate contract');step('Return to the village square');step('Follow the old floodway trail');step('Approach the Bleak Falls survey ruin')
  if(preset==='entry')return s
  if(preset==='trap'){step('Enter the inspection corridor');step('Examine the pressure mechanism');step('Disarm the pressure plate',1);return s}
  if(preset==='guard'){step('Enter the inspection corridor');step('Cross along the narrow ledge');return s}
@@ -18,7 +18,7 @@ export function archivePreset(preset:string):Session{
  step('Turn intake, reservoir, outlet');if(preset==='warden')return s;step('Inspect the sentinel’s control plaque');step('Drain the sentinel’s pressure core');step('Recover the calibration seal')
  if(preset==='vault')return s
  if(preset==='secret'){step('Use the survey sketch to locate the alcove');step('Enter the concealed alcove');return s}
- step('Take the emergency exit to the entrance');step('Leave the archive');step('Return to Alderbridge from the floodway');step('Visit the steward');step('Deliver the calibration seal');return s
+ step('Take the emergency exit to the entrance');step('Leave the archive');step('Return to Riverwood from the floodway');step('Visit the mill foreman');step('Deliver the calibration seal');return s
 }
 export function ArchiveLab(){
  const [s,setS]=useState(()=>archivePreset('entry')),[preset,setPreset]=useState('entry'),[face,setFace]=useState('20'),[error,setError]=useState('')
