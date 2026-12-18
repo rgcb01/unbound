@@ -110,3 +110,11 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Smithy and inn have finite stock. Purchase uses trait-adjusted price, sale uses half base price rounded down (minimum 1). Trade is atomic, consumes or grants coins, and updates merchant stock. Selling/discarding the last equipped item unequips it. Discard permanently removes items in this first implementation.
 - Healing draught and bandages consume one item, clamp health, and refuse use at full health. Apothecary modifies draught potency. Food, ammo consumption, armor mitigation and weapon damage await survival/combat.
 - Save schema 11 creates inventory from background for legacy saves; current inventories, merchant stocks, cache rolls and equipment are validated. Inventory lab supports fixed/random loot and Porter, merchant and recovery scenarios.
+
+
+## M10 tactical board
+- Three original 10 × 8 boards: garrison yard, collapsed passage, river clearing. Terrain types define collision, point cost, elevation, visibility and cover. Units occupy distinct cells; no overlap or diagonal movement. Dijkstra generates weighted shortest paths and the same function authorizes movement.
+- Five movement points per round, six for Acrobat (+20%); mud and rubble cost 2; ascent costs an additional point. A new sandbox round restores movement. Opponents are stationary placeholders until the combat system arrives.
+- Isometric Three.js orthographic camera, procedural tabletop miniatures with faction-colored bases, selectable tiles, path and reachable highlighting, 90-degree camera rotation and zoom. Coordinate selector and top-down grid fallback support hardware without WebGL. No random action outcomes are resolved by the renderer.
+- Wall cells block straight and corner-touching sight rays. Crates provide directional cover but do not fully block sight; elevation has movement effects, not yet height-based sight. Cover is preview only until M11 attack rules.
+- Tactical laboratory has isolated state (no save migration), three boards, Acrobat movement toggle, reset, movement rounds and target inspector. M11 will integrate encounters into story, player/enemy turns and actual equipment damage.

@@ -6,9 +6,9 @@ import {performCheck,probabilities,type CheckResult} from '../engine/dice'
 import {CheckDisplay} from './DiceLab'
 
 const STAT_LABEL:Record<TraitStat,string>={carryCapacity:'Carrying capacity',randomLoot:'Random loot chance',foodNeed:'Food need',martialXp:'Martial XP',magicXp:'Magic XP',purchasePrice:'Purchase price',staminaCost:'Stamina cost',movement:'Tactical movement',potionPotency:'Potion potency',potionDuration:'Potion duration',favorGain:'Favor gain',favorLoss:'Favor loss',physicalDamage:'Physical attack damage',restRecovery:'Rest recovery',travelTime:'Travel time'}
-const PLANNED:readonly TraitStat[]=['foodNeed','movement','potionDuration','physicalDamage']
+const PLANNED:readonly TraitStat[]=['foodNeed','potionDuration','physicalDamage']
 export function TraitPicker({value,onChange}:{value:readonly TraitId[];onChange:(v:readonly TraitId[])=>void}){
- return <fieldset className="trait-picker"><legend>Traits · {value.length}/{MAX_TRAITS} selected</legend><p className="muted">Optional trade-offs. Choose none or up to three; incompatible pairs are disabled. Survival, tactical movement, potion duration and physical attacks are preview rules until their systems arrive.</p><div className="trait-grid">{TRAIT_IDS.map(id=>{
+ return <fieldset className="trait-picker"><legend>Traits · {value.length}/{MAX_TRAITS} selected</legend><p className="muted">Optional trade-offs. Choose none or up to three; incompatible pairs are disabled. Survival, potion duration and physical attacks are preview rules until their systems arrive. Tactical movement is live in the board laboratory.</p><div className="trait-grid">{TRAIT_IDS.map(id=>{
    const t=TRAITS[id],selected=value.includes(id),reason=selected?undefined:traitSelectionError([...value,id])
    return <label key={id} className={'trait-option '+(selected?'selected':'')+(reason?' locked':'')}><input type="checkbox" checked={selected} disabled={!!reason} onChange={()=>onChange(selected?value.filter(v=>v!==id):[...value,id])}/><span><strong>{t.name}</strong><small className="trait-benefit">{t.benefit}</small><small className="trait-drawback">{t.drawback}</small>{reason&&value.length<MAX_TRAITS&&<small>{reason}</small>}</span></label>
  })}</div></fieldset>
