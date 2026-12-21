@@ -7,15 +7,15 @@ import {newSession,applyAction,isAvailable} from './session'
 import {scenes} from '../content/demo'
 const trader:Background={origin:'caravan',region:'centralPlains',profession:'merchant'}
 describe('background systems',()=>{
- it('supports all 14,400 ancestry, origin, region and profession combinations at level one',()=>{
-  expect(ORIGINS).toHaveLength(12);expect(REGIONS).toHaveLength(8);expect(PROFESSIONS).toHaveLength(15)
+ it('supports all 18,000 ancestry, origin, region and profession combinations at level one',()=>{
+  expect(ORIGINS).toHaveLength(12);expect(REGIONS).toHaveLength(10);expect(PROFESSIONS).toHaveLength(15)
   let count=0
   for(const origin of ORIGINS)for(const region of REGIONS)for(const profession of PROFESSIONS)for(const heritage of ANCESTRIES){
     const c=createCharacter(heritage,{origin,region,profession})
     if(!isCharacter(c)||c.level!==1||c.levelXp!==0)throw Error('Invalid starting combination.')
     count++
   }
-  expect(count).toBe(14400)
+  expect(count).toBe(18000)
  })
  it('stacks ancestry, origin, and profession starting skill ranks without free level-ups',()=>{
   const c=createCharacter('heartlander',trader)

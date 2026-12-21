@@ -7,22 +7,22 @@ import {scenes} from '../content/demo'
 import {performCheck,probabilities,type CheckResult} from '../engine/dice'
 import {CheckDisplay} from './DiceLab'
 const signed=(v:number)=>v>=0?`+${v}`:String(v)
-export function BackgroundSummary({background}:{background:Background}){
+export function BackgroundSummary({background,start='origin'}:{background:Background;start?:'origin'|'prologue'}){
  const o=ORIGIN_DATA[background.origin],r=REGION_DATA[background.region],p=PROFESSION_DATA[background.profession]
  return <div className="heritage-summary"><p>{o.description}</p><p>{r.description}</p><p>{p.description}</p><dl>
  <div><dt>Origin</dt><dd>{o.name}{o.skill?` · ${SKILLS.find(s=>s.id===o.skill)!.label} +5`:''}</dd></div>
  <div><dt>Regional familiarity</dt><dd>{r.context?`${r.context} +1`:'None'}</dd></div>
  <div><dt>Training</dt><dd>{p.primary?`${SKILLS.find(s=>s.id===p.primary)!.label} +10 · ${SKILLS.find(s=>s.id===p.secondary)!.label} +5`:'None'}{p.context?` · ${p.context} +1`:''}</dd></div>
- <div><dt>Start</dt><dd>{scenes[o.scene].title} · {o.coins} coins</dd></div>
+ <div><dt>Start</dt><dd>{start==='prologue'?'Helgen — holding room':scenes[o.scene].title} · {o.coins} coins</dd></div>
  <div><dt>Starting kit</dt><dd>{startingKit(background).map(i=>`${i.name} ×${i.quantity}`).join(' · ')||'None'}</dd></div>
  </dl></div>
 }
-export function BackgroundPicker({value,onChange,prefix}:{value:Background;onChange:(b:Background)=>void;prefix:string}){
+export function BackgroundPicker({value,onChange,prefix,start}:{value:Background;onChange:(b:Background)=>void;prefix:string;start?:'origin'|'prologue'}){
  return <div className="background-picker">
  <label htmlFor={prefix+'-origin'}>Origin</label><select id={prefix+'-origin'} value={value.origin} onChange={e=>onChange({...value,origin:e.target.value as OriginId})}>{ORIGINS.map(id=><option key={id} value={id}>{ORIGIN_DATA[id].name}</option>)}</select>
  <label htmlFor={prefix+'-region'}>Region of origin</label><select id={prefix+'-region'} value={value.region} onChange={e=>onChange({...value,region:e.target.value as RegionId})}>{REGIONS.map(id=><option key={id} value={id}>{REGION_DATA[id].name}</option>)}</select>
  <label htmlFor={prefix+'-profession'}>Former profession</label><select id={prefix+'-profession'} value={value.profession} onChange={e=>onChange({...value,profession:e.target.value as ProfessionId})}>{PROFESSIONS.map(id=><option key={id} value={id}>{PROFESSION_DATA[id].name}</option>)}</select>
- <BackgroundSummary background={value}/>
+ <BackgroundSummary background={value} start={start}/>
  </div>
 }
 export function BackgroundLab(){

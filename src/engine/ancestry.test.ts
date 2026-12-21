@@ -6,7 +6,7 @@ import {newSession,applyAction,isAvailable} from './session'
 import {scenes} from '../content/demo'
 describe('ancestry data and progression',()=>{
  it('initializes all ten distinct ancestries at level one with no earned ranks',()=>{
-  expect(ANCESTRIES).toHaveLength(10);expect(new Set(ANCESTRIES).size).toBe(10)
+  expect(ANCESTRIES).toHaveLength(10);expect(ANCESTRIES.map(id=>HERITAGES[id].name)).toEqual(['Altmer (High Elf)','Bosmer (Wood Elf)','Dunmer (Dark Elf)','Argonian','Breton','Imperial','Khajiit','Nord','Orc (Orsimer)','Redguard']);expect(new Set(ANCESTRIES).size).toBe(10)
   for(const id of ANCESTRIES){const c=createCharacter(id);expect(c.heritage).toBe(id);expect(c.level).toBe(1);expect(c.levelXp).toBe(0);expect(isCharacter(c)).toBe(true);expect(Object.values(HERITAGES[id].affinities).reduce((a,b)=>a+b,0)).toBe(20)}
  })
  it('uses ancestry baselines when validating level advances and resource increases',()=>{
@@ -45,7 +45,7 @@ describe('narrative ancestry integration',()=>{
   const action=scenes.crossroads.actions.find(a=>a.check)!
   const next=applyAction(newSession('A','woodElf'),action,()=>9)
   expect(next.rolls[0].check.total).toBe(13)
-  expect(next.rolls[0].check.request.modifiers).toContainEqual({label:'Wood Elf affinity (wilderness)',value:2})
+  expect(next.rolls[0].check.request.modifiers).toContainEqual({label:'Bosmer (Wood Elf) affinity (wilderness)',value:2})
   expect(next.rolls[0].check.outcome).toBe('success')
  })
  it('reduces frost exposure damage in the same narrative action',()=>{

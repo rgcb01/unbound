@@ -2,7 +2,7 @@ import type {SkillId} from './character'
 import type {CheckContext} from './ancestry'
 import type {CheckRequest} from './dice'
 export const ORIGINS=['prisoner','refugee','fallenNoble','orphan','deserter','caravan','outlaw','pilgrim','villager','foreigner','shipwrecked','freed'] as const
-export const REGIONS=['riverlands','northernRanges','deepwood','volcanicReach','marshCoast','highlands','sunlands','centralPlains'] as const
+export const REGIONS=['riverlands','northernRanges','deepwood','volcanicReach','marshCoast','highlands','sunlands','centralPlains','summerset','orsinium'] as const
 export const PROFESSIONS=['smith','alchemist','hunter','mercenary','thief','priest','merchant','miner','farmer','soldier','scholar','healer','sailor','explorer','untrained'] as const
 export type OriginId=typeof ORIGINS[number]|'unbound'
 export type RegionId=typeof REGIONS[number]|'unbound'
@@ -27,20 +27,22 @@ export const ORIGIN_DATA:Readonly<Record<OriginId,Origin>>={
  outlaw:{name:'Outlaw',description:'Survived outside lawful society, with a complicated past.',scene:'ridge',intro:'You keep to the high ground, away from the roads that remember your name.',coins:8,skill:'pickpocket',kit:kit('Dark cloak')},
  pilgrim:{name:'Pilgrim',description:'Left home in search of meaning and wisdom.',scene:'crossroads',intro:'You arrive at a crossroads on a pilgrimage of your own choosing.',coins:10,skill:'restoration',kit:kit('Prayer beads','Travel rations')},
  villager:{name:'Villager',description:'A rural community taught you the value of ordinary work.',scene:'crossroads',intro:'You leave your village to see what lies beyond familiar fields.',coins:12,skill:'alchemy',kit:kit('Work gloves','Travel rations')},
- foreigner:{name:'New arrival',description:'An unfamiliar land offers a chance to reinvent yourself.',scene:'crossroads',intro:'You have crossed into unfamiliar country. Your journey begins at a lonely crossroads.',coins:10,skill:'lightArmor',kit:kit('Travel cloak','Travel rations')},
+ foreigner:{name:'New arrival in Skyrim',description:'You crossed into Skyrim in search of a new life.',scene:'crossroads',intro:'You have crossed into unfamiliar country. Your journey begins at a lonely crossroads.',coins:10,skill:'lightArmor',kit:kit('Travel cloak','Travel rations')},
  shipwrecked:{name:'Shipwreck survivor',description:'Lost most possessions at sea and made it inland.',scene:'shelter',intro:'After the wreck, you have finally found shelter away from the coast.',coins:0,skill:'alteration',kit:kit('Salvaged blanket')},
  freed:{name:'Freed captive',description:'Survived captivity and now chooses their own future.',scene:'crossroads',intro:'For the first time in years, the road ahead belongs to you alone.',coins:1,skill:'twoHanded',kit:kit('Simple clothing')},
 }
 export const REGION_DATA:Readonly<Record<RegionId,Region>>={
  unbound:{name:'Unspecified region',description:'No regional familiarity.'},
- riverlands:{name:'Riverlands',description:'Fertile valleys, waterways and wooded villages.',context:'wilderness'},
- northernRanges:{name:'Northern Ranges',description:'Snowbound passes and hardy mountain settlements.',context:'cold'},
- deepwood:{name:'Deepwood',description:'Ancient forests, dim trails and isolated hamlets.',context:'darkness'},
- volcanicReach:{name:'Volcanic Reach',description:'Ashlands with mines and hidden routes.',context:'shadow'},
- marshCoast:{name:'Marsh Coast',description:'Estuaries, tidal wetlands and river ports.',context:'water'},
- highlands:{name:'Highlands',description:'Remote academies and mountain sanctuaries.',context:'arcane'},
- sunlands:{name:'Sunlands',description:'Dry plains and long desert roads.',context:'endurance'},
- centralPlains:{name:'Central Plains',description:'Market towns and densely traveled roads.',context:'negotiation'},
+ riverlands:{name:'Cyrodiil',description:'Fertile valleys, waterways and wooded villages.',context:'wilderness'},
+ northernRanges:{name:'Skyrim',description:'Snowbound passes and hardy mountain settlements.',context:'cold'},
+ deepwood:{name:'Valenwood',description:'Ancient forests, dim trails and isolated hamlets.',context:'darkness'},
+ volcanicReach:{name:'Morrowind',description:'Ashlands with mines and hidden routes.',context:'shadow'},
+ marshCoast:{name:'Black Marsh',description:'Estuaries, tidal wetlands and river ports.',context:'water'},
+ highlands:{name:'High Rock',description:'Remote academies and mountain sanctuaries.',context:'arcane'},
+ sunlands:{name:'Hammerfell',description:'Dry plains and long desert roads.',context:'endurance'},
+ centralPlains:{name:'Elsweyr',description:'Trade routes linking settlements across varied terrain.',context:'negotiation'},
+ summerset:{name:'Summerset Isles',description:'Island settlements, coastlines and arcane traditions.',context:'arcane'},
+ orsinium:{name:'Orsinium region',description:'Mountain communities, metalworking and trade.',context:'smithing'},
 }
 export const PROFESSION_DATA:Readonly<Record<ProfessionId,Profession>>={
  smith:{name:'Smith',description:'Trained in metalwork and tool maintenance.',primary:'smithing',secondary:'heavyArmor',context:'smithing',kit:kit('Smithing hammer','Tongs')},
