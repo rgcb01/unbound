@@ -6,7 +6,7 @@ import {InventoryPanel} from './InventoryPanel'
 import {CheckDisplay} from './DiceLab'
 const CombatPanel=lazy(()=>import('./CombatPanel').then(m=>({default:m.CombatPanel})))
 const labels=['Escape Helgen','Reach Riverwood','Investigate the Bleak Falls survey ruin','Recover the seal','Return and report'] as const
-const prologueScenes=['holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland']
+const prologueScenes=['holding','hearing','courtyard','raiderParley','infirmary','supply','sluice','watchtower','woodland']
 export function journeyProgress(s:Session){
  const f=s.world.flags,archive=s.scene.startsWith('archive'),escaped=f.some(x=>x==='escapedRoad'||x==='escapedWater'||x==='escapedTower')
  const village=f.includes('reachedVillage')||f.includes('archiveOffered')||archive||['village','steward','smithy','inn','eastRoad','tollhouse','keeper','store'].includes(s.scene)
@@ -23,9 +23,10 @@ export function JourneySummary({session:s}:{session:Session}){
  const f=s.world.flags
  if(!journeyProgress(s).complete||s.scene!=='steward')return null
  const route=f.includes('choseImperial')?'Imperial patrol':f.includes('choseStormcloak')?'Stormcloak trail':f.includes('choseIndependent')?'Independent escape':f.includes('escapedWater')?'Maintenance channel':f.includes('escapedTower')?'Signal tower':f.includes('escapedRoad')?'Maintenance road or bridge':'Free start'
+ const evac=f.includes('skirmishWon')?'Fought':f.includes('skirmishParley')?'Negotiated':f.includes('skirmishIntimidated')?'Intimidated':f.includes('skirmishBypass')?'Guided to safety':f.includes('skirmishBarter')?'Traded':f.includes('skirmishHealed')?'Provided first aid':f.includes('skirmishRetreated')?'Withdrew':'Not confronted'
  const guard=f.includes('archiveGuardDefeated')?'Defeated':f.includes('archiveGuardParley')?'Negotiated':f.includes('archiveGuardSneak')?'Bypassed':'Unrecorded'
  const warden=f.includes('wardenDefeated')?'Defeated':f.includes('wardenDormant')?'Powered down':'Earlier archive exploration'
- return <section className="journey-summary" aria-label="First journey completed"><h2>First journey complete</h2><p>The calibration seal has been returned, and Riverwood can restore its floodgate. Your story continues.</p><dl><div><dt>Escape route</dt><dd>{route}</dd></div><div><dt>Survivor rescued</dt><dd>{f.includes('rescuedWorker')?'Yes':'No'}</dd></div><div><dt>Archive scavengers</dt><dd>{guard}</dd></div><div><dt>Bronze sentinel</dt><dd>{warden}</dd></div><div><dt>Secret alcove</dt><dd>{f.includes('archiveSecret')?'Discovered':'Not discovered'}</dd></div><div><dt>Contract reward</dt><dd>35 coins</dd></div></dl></section>
+ return <section className="journey-summary" aria-label="First journey completed"><h2>First journey complete</h2><p>The calibration seal has been returned, and Riverwood can restore its floodgate. Your story continues.</p><dl><div><dt>Escape route</dt><dd>{route}</dd></div><div><dt>Evacuation confrontation</dt><dd>{evac}</dd></div><div><dt>Survivor rescued</dt><dd>{f.includes('rescuedWorker')?'Yes':'No'}</dd></div><div><dt>Archive scavengers</dt><dd>{guard}</dd></div><div><dt>Bronze sentinel</dt><dd>{warden}</dd></div><div><dt>Secret alcove</dt><dd>{f.includes('archiveSecret')?'Discovered':'Not discovered'}</dd></div><div><dt>Contract reward</dt><dd>35 coins</dd></div></dl></section>
 }
 export function slicePreset(preset:'start'|'village'|'warden'|'complete'|'failure'):Session{
  let s=newSession('Journey tester','heartlander',DEFAULT_BACKGROUND,[],'none','none','prologue')

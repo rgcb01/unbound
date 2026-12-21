@@ -1,3 +1,4 @@
+import {prologuePreset} from '../features/PrologueLab'
 import {archivePreset} from '../features/ArchiveLab'
 import {startEncounter,playCombat} from '../engine/session'
 import {newInventory} from '../engine/inventory'
@@ -10,6 +11,7 @@ import {scenes} from '../content/demo'
 import {loadSession,saveSession,SAVE_KEY,type SaveStore} from './save'
 const store=():SaveStore=>{const map=new Map<string,string>();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>{map.set(k,v)},removeItem:k=>{map.delete(k)}}}
 describe('local save',()=>{
+ it('preserves a new evacuation encounter on reload',()=>{const storage=store(),session=startEncounter(prologuePreset('raiders'),()=>20);saveSession(storage,session);expect(loadSession(storage)).toEqual({kind:'ok',session})})
  it('reports missing saves',()=>expect(loadSession(store())).toEqual({kind:'empty'}))
  it('round trips a session',()=>{const s=store(),session=newSession('Nara');saveSession(s,session);expect(loadSession(s)).toEqual({kind:'ok',session})})
  it('rejects malformed JSON',()=>{const s=store();s.setItem(SAVE_KEY,'{');expect(loadSession(s).kind).toBe('error')})

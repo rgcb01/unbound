@@ -52,7 +52,7 @@ export function App(){
  function attune(id:SignId){if(!session)return;const next=changeConstellation(session,id);setSession(next);persist(next)}
  function allocate(id:ResourceId){if(!session)return;const next={...session,character:increaseResource(session.character,id)};setSession(next);persist(next)}
  return <main className={'shell '+(screen==='menu'?'menu-shell':'')}>
-  <header><button className="wordmark" onClick={()=>go('menu')}>UNBOUND</button><span className="version">v0.15.2 · Helgen and origins</span></header>
+  <header><button className="wordmark" onClick={()=>go('menu')}>UNBOUND</button><span className="version">v0.15.3 · Evacuation choices</span></header>
   {screen==='menu'&&<section className="menu"><div className="seal" aria-hidden="true">◇</div><h1>Unbound</h1><p className="subtitle">Escape Helgen. Explore the valley. Write your own story.</p><nav aria-label="Main menu">
     <button className="primary" onClick={()=>go('new')}>New journey</button>
     <button disabled={stored.kind!=='ok'} onClick={()=>{if(stored.kind==='ok'){setSession(stored.session);go('story')}}}>Continue</button>
