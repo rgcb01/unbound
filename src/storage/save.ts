@@ -49,7 +49,7 @@ function migrate(x:unknown):Session|null {
  if(version<11)return {...session,inventory:newInventory(session.character.background)}
  if(!isInventory(session.inventory,session.character.traits))return null
  if(version===11){const {combat:_,...rest}=session;return rest}
- if(session.combat!==undefined&&(!((session.scene==='courtyard'&&session.combat.boardId==='yard')||(session.scene==='archiveHall'&&session.combat.boardId==='ruin')||(session.scene==='archiveVault'&&session.combat.boardId==='sanctum'))||!isCombat(session.combat,session.character,session.inventory)))return null
+ if(session.combat!==undefined&&(!(((session.scene==='courtyard'||session.scene==='raiderParley')&&session.combat.boardId==='yard')||(session.scene==='archiveHall'&&session.combat.boardId==='ruin')||(session.scene==='archiveVault'&&session.combat.boardId==='sanctum'))||!isCombat(session.combat,session.character,session.inventory)))return null
  if((session.inventory.items['Calibration seal']??0)!==(session.world.flags.includes('archiveRecovered')&&!session.world.flags.includes('archiveDelivered')?1:0))return null
  return session
 }

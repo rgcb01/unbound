@@ -22,3 +22,5 @@ M0 includes a working menu, a small original narrative test scene, time advancem
 See [design and roadmap](docs/DESIGN.md). GitHub Pages deployment uses GitHub Actions; choose Settings → Pages → Source → GitHub Actions once before deploying.
 
 M12.3 updates ancestry and regional naming, background-specific detention choices and independent travel routes after Helgen. The roads toward Falkreath and Whiterun are initial narrative locations, not complete cities.
+
+M12.4 adds the optional Helgen evacuation standoff with six noncombat approaches, real costs, persistent outcomes, and tactical combat as an alternative. The laboratory includes both unresolved and negotiated states.

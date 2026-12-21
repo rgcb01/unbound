@@ -5,11 +5,11 @@ import {LEGACY_BACKGROUND,ORIGIN_DATA,REGION_DATA,backgroundCheck,type Backgroun
 import {traitCheck,timeContext,adjustedTravelTime,adjustedCosts,adjustedRecovery,adjustedPrice,type TraitId,type TraitContext,type Activity} from './traits'
 import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,type Deed,type FaithId} from './religion'
 import {signCheck,SIGNS,type SignId} from './constellation'
-import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
+import {createWorld,changeWorld,matchesWorld,HELGEN_SKIRMISH_END,type World,type WorldCondition,type WorldEffect,type Npc} from './world'
 import {newInventory,openCache,takeLoot,equip,removeItem,trade,useItem,addItem,ITEMS,CONTAINERS,type Inventory,type ContainerId,type ShopId} from './inventory'
 import {createBattle,battleAction,type Combat,type CombatAction} from '../tactical/combat'
 export const SAVE_VERSION = 14
-export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland','falkreathRoad','whiterunRoad','archiveTrail','archiveEntry','archiveTrap','archiveHall','archiveTunnel','archiveDoor','archiveVault','archiveSecret'] as const
+export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','raiderParley','infirmary','supply','sluice','watchtower','woodland','falkreathRoad','whiterunRoad','archiveTrail','archiveEntry','archiveTrap','archiveHall','archiveTunnel','archiveDoor','archiveVault','archiveSecret'] as const
 export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
@@ -138,7 +138,7 @@ export function inventoryAction(s:Session,a:InventoryAction,source?:RandomSource
  return {...s,inventory,character,journal:[...s.journal,entry],minute:s.minute+(a.kind==='search'?5:1)}
 }
 
-export function canStartEncounter(s:Session){return !s.combat&&s.character.resources.health.current>0&&(s.scene==='courtyard'&&!s.world.flags.some(f=>f==='skirmishWon'||f==='skirmishRetreated')||s.scene==='archiveHall'&&!s.world.flags.some(f=>f==='archiveGuardParley'||f==='archiveGuardSneak'||f==='archiveGuardDefeated'||f==='archiveGuardRetreated')||s.scene==='archiveVault'&&!s.world.flags.some(f=>f==='wardenDormant'||f==='wardenDefeated'||f==='wardenRetreated'||f==='archiveRecovered'))}
+export function canStartEncounter(s:Session){return !s.combat&&s.character.resources.health.current>0&&((s.scene==='courtyard'||s.scene==='raiderParley')&&!HELGEN_SKIRMISH_END.some(f=>s.world.flags.includes(f))||s.scene==='archiveHall'&&!s.world.flags.some(f=>f==='archiveGuardParley'||f==='archiveGuardSneak'||f==='archiveGuardDefeated'||f==='archiveGuardRetreated')||s.scene==='archiveVault'&&!s.world.flags.some(f=>f==='wardenDormant'||f==='wardenDefeated'||f==='wardenRetreated'||f==='archiveRecovered'))}
 export function startEncounter(s:Session,source?:RandomSource):Session{
  if(!canStartEncounter(s))throw Error('Encounter unavailable.')
  const result=createBattle(s.character,s.inventory,s.name,s.scene==='archiveVault'?'sanctum':s.scene==='archiveHall'?'ruin':'yard',source,s.minute)
