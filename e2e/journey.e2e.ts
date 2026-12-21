@@ -117,7 +117,7 @@ test('background determines the starting scene, purse, profession action and iso
  await page.getByRole('button',{name:'Main menu'}).click()
  await page.getByRole('button',{name:'Continue',exact:true}).click()
  await expect(player.getByText('0 coins',{exact:true})).toBeVisible()
- await expect(player.getByText(/Former prisoner · Sunlands · Smith/)).toBeVisible()
+ await expect(player.getByText(/Former prisoner · Hammerfell · Smith/)).toBeVisible()
 })
 test('traits modify real travel and lab isolates Porter carry and loot tradeoffs',async({page})=>{
  await page.goto('/')
