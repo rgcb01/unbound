@@ -13,15 +13,15 @@ export function QuestPanel({session}:{session:Session}){
 export function scenario(preset:string):Session{
  let s=newSession('Test traveler','heartlander',DEFAULT_BACKGROUND)
  const step=(label:string,face=20)=>{const a=scenes[s.scene].actions.find(a=>a.label===label);if(!a)throw Error('Missing scenario action: '+label);s=applyAction(s,a,()=>face)}
- step('Travel to Alderbridge.')
+ step('Travel to Riverwood.')
  if(preset==='village')return s
- step('Visit the steward');step('Ask about the missing grain');step('Accept the contract');step('Return to the village square')
+ step('Visit the mill foreman');step('Ask about the missing grain');step('Accept the contract');step('Return to the village square')
  if(preset==='accepted')return s
  if(preset==='reward'){step('Enter the Copper Kettle inn');step('Ask Bera about Ren’s delivery');step('Return to the village square')}
  step('Follow the east road');step('Approach the tollhouse')
  if(preset==='failed'){step('Sneak around the back',1);return s}
  step('Speak with the toll keeper')
- if(preset==='reward'){step('Present Bera’s ledger as evidence');step('Step outside');step('Return to the east road');step('Return to Alderbridge');step('Visit the steward')}
+ if(preset==='reward'){step('Present Bera’s ledger as evidence');step('Step outside');step('Return to the east road');step('Return to Riverwood');step('Visit the mill foreman')}
  return s
 }
 export function AdventureLab(){

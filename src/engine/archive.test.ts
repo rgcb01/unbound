@@ -4,7 +4,7 @@ import {scenes} from '../content/demo'
 import {applyAction,isAvailable,inventoryAction,startEncounter,playCombat,finishEncounter,canStartEncounter,containerAvailable,type Session} from './session'
 import {isWorld} from './world'
 const step=(s:Session,label:string,face=20)=>applyAction(s,scenes[s.scene].actions.find(a=>a.label===label)!,()=>face)
-describe('Silt Archive',()=>{
+describe('Bleak Falls survey ruin',()=>{
  it('provides all eight reproducible presets from real narrative transitions',()=>{for(const p of ['entry','trap','guard','door','warden','vault','secret','reward']){const s=archivePreset(p);expect(s.world.flags).toContain('archiveAccepted');expect(isWorld(s.world)).toBe(true)}})
  it('trap failure damages health without blocking progress',()=>{const s=archivePreset('trap');expect(s.world.flags).toContain('archiveTrapTriggered');expect(s.character.resources.health.current).toBeLessThan(s.character.resources.health.max);expect(step(s,'Walk through the cleared corridor').scene).toBe('archiveHall')})
  it('disarming requires discovery and succeeds without damage',()=>{let s=step(archivePreset('entry'),'Enter the inspection corridor');const action=scenes.archiveTrap.actions.find(a=>a.label==='Disarm the pressure plate')!;expect(isAvailable(s,action)).toBe(false);s=step(s,'Examine the pressure mechanism');s=step(s,'Disarm the pressure plate');expect(s.world.flags).toContain('archiveTrapSafe');expect(s.character.resources.health.current).toBe(s.character.resources.health.max)})

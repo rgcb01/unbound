@@ -4,8 +4,8 @@ import {scenes} from '../content/demo'
 import {applyAction,isAvailable,type Session} from './session'
 import {isWorld} from './world'
 const step=(s:Session,label:string,face=20)=>applyAction(s,scenes[s.scene].actions.find(a=>a.label===label)!,()=>face)
-const home=(s:Session)=>{if(s.scene==='store')throw Error('unresolved');if(s.scene==='keeper')s=step(s,'Step outside');s=step(s,'Return to the east road');s=step(s,'Return to Alderbridge');return step(s,'Visit the steward')}
-describe('Alderbridge adventure',()=>{
+const home=(s:Session)=>{if(s.scene==='store')throw Error('unresolved');if(s.scene==='keeper')s=step(s,'Step outside');s=step(s,'Return to the east road');s=step(s,'Return to Riverwood');return step(s,'Visit the mill foreman')}
+describe('Riverwood adventure',()=>{
  it.each([['Persuade Voss to release the courier','negotiated'],['Pay the disputed toll','paid'],['Intimidate Voss into releasing Ren','intimidated']])('resolves with %s', (label,resolution)=>{
   const before=scenario('keeper'),s=step(before,label);expect(s.world.resolution).toBe(resolution);expect(s.character.coins).toBe(before.character.coins-(resolution==='paid'?5:0));const claim=home(s),done=step(claim,'Claim the reward');expect(done.character.coins).toBe(claim.character.coins+20);expect(done.world.quest).toBe('completed');expect(isAvailable(done,scenes.steward.actions.find(a=>a.label==='Claim the reward')!)).toBe(false)
  })

@@ -5,14 +5,14 @@ import {scenes} from '../content/demo'
 import {InventoryPanel} from './InventoryPanel'
 import {CheckDisplay} from './DiceLab'
 const CombatPanel=lazy(()=>import('./CombatPanel').then(m=>({default:m.CombatPanel})))
-const labels=['Escape the garrison','Reach Alderbridge','Investigate the Silt Archive','Recover the seal','Return and report'] as const
+const labels=['Escape Helgen','Reach Riverwood','Investigate the Bleak Falls survey ruin','Recover the seal','Return and report'] as const
 const prologueScenes=['holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland']
 export function journeyProgress(s:Session){
  const f=s.world.flags,archive=s.scene.startsWith('archive'),escaped=f.some(x=>x==='escapedRoad'||x==='escapedWater'||x==='escapedTower')
  const village=f.includes('reachedVillage')||f.includes('archiveOffered')||archive||['village','steward','smithy','inn','eastRoad','tollhouse','keeper','store'].includes(s.scene)
  const accepted=f.includes('archiveAccepted'),recovered=f.includes('archiveRecovered'),complete=f.includes('archiveClaimed')
  const step=complete?5:recovered?4:accepted||archive?3:village?2:escaped||!prologueScenes.includes(s.scene)?1:0
- const objective=complete?'First journey complete. You can continue exploring.':step===0?'Find a way out of the flooded garrison.':step===1?'Follow the river or explore the roads to find Alderbridge.':step===2?'Visit Ilen and prepare for the floodgate expedition.':step===3?'Find the calibration seal inside the Silt Archive.':f.includes('archiveDelivered')?'Collect Ilen’s payment.':'Bring the seal back to Ilen.'
+ const objective=complete?'First journey complete. You can continue exploring.':step===0?'Find a way out of the flooded garrison.':step===1?'Follow the river or explore the roads to find Riverwood.':step===2?'Visit Ilen and prepare for the floodgate expedition.':step===3?'Find the calibration seal inside the Bleak Falls survey ruin.':f.includes('archiveDelivered')?'Collect Ilen’s payment.':'Bring the seal back to Ilen.'
  return {step,objective,complete,escaped,village,accepted,recovered}
 }
 export function JourneyProgress({session:s}:{session:Session}){
@@ -25,7 +25,7 @@ export function JourneySummary({session:s}:{session:Session}){
  const route=f.includes('escapedWater')?'Maintenance channel':f.includes('escapedTower')?'Signal tower':f.includes('escapedRoad')?'Maintenance road or bridge':'Free start'
  const guard=f.includes('archiveGuardDefeated')?'Defeated':f.includes('archiveGuardParley')?'Negotiated':f.includes('archiveGuardSneak')?'Bypassed':'Unrecorded'
  const warden=f.includes('wardenDefeated')?'Defeated':f.includes('wardenDormant')?'Powered down':'Earlier archive exploration'
- return <section className="journey-summary" aria-label="First journey completed"><h2>First journey complete</h2><p>The calibration seal has been returned, and Alderbridge can restore its floodgate. Your story continues.</p><dl><div><dt>Escape route</dt><dd>{route}</dd></div><div><dt>Survivor rescued</dt><dd>{f.includes('rescuedWorker')?'Yes':'No'}</dd></div><div><dt>Archive scavengers</dt><dd>{guard}</dd></div><div><dt>Bronze sentinel</dt><dd>{warden}</dd></div><div><dt>Secret alcove</dt><dd>{f.includes('archiveSecret')?'Discovered':'Not discovered'}</dd></div><div><dt>Contract reward</dt><dd>35 coins</dd></div></dl></section>
+ return <section className="journey-summary" aria-label="First journey completed"><h2>First journey complete</h2><p>The calibration seal has been returned, and Riverwood can restore its floodgate. Your story continues.</p><dl><div><dt>Escape route</dt><dd>{route}</dd></div><div><dt>Survivor rescued</dt><dd>{f.includes('rescuedWorker')?'Yes':'No'}</dd></div><div><dt>Archive scavengers</dt><dd>{guard}</dd></div><div><dt>Bronze sentinel</dt><dd>{warden}</dd></div><div><dt>Secret alcove</dt><dd>{f.includes('archiveSecret')?'Discovered':'Not discovered'}</dd></div><div><dt>Contract reward</dt><dd>35 coins</dd></div></dl></section>
 }
 export function slicePreset(preset:'start'|'village'|'warden'|'complete'|'failure'):Session{
  let s=newSession('Journey tester','heartlander',DEFAULT_BACKGROUND,[],'none','none','prologue')
@@ -37,11 +37,11 @@ export function slicePreset(preset:'start'|'village'|'warden'|'complete'|'failur
  step('Search the infirmary for survivors');step('Fetch the evacuation crew');step('Search the supply room')
  s=inventoryAction(s,{kind:'search',container:'garrison'},()=>1);s=inventoryAction(s,{kind:'take',container:'garrison',item:'Iron dagger'});s=inventoryAction(s,{kind:'equip',item:'Iron dagger'})
  s=inventoryAction(s,{kind:'take',container:'garrison',item:'Padded vest'});s=inventoryAction(s,{kind:'equip',item:'Padded vest'})
- step('Return to the courtyard');step('Take the long maintenance road');step('Follow the river to Alderbridge')
+ step('Return to the courtyard');step('Take the long maintenance road');step('Follow the river to Riverwood')
  if(preset==='village')return s
- step('Visit the steward');step('Report the garrison flood');step('Accept the floodgate contract');step('Return to the village square')
+ step('Visit the mill foreman');step('Report the garrison flood');step('Accept the floodgate contract');step('Return to the village square')
  step('Enter the Copper Kettle inn');step('Rent a bed and rest');step('Return to the village square')
- step('Follow the old floodway trail');step('Approach the Silt Archive');step('Study the survey sketch')
+ step('Follow the old floodway trail');step('Approach the Bleak Falls survey ruin');step('Study the survey sketch')
  if(fail){step('Enter the inspection corridor');step('Examine the pressure mechanism');step('Disarm the pressure plate',1);step('Walk through the cleared corridor');step('Negotiate passage with the scavengers',1);step('Slip behind the surveying crates',1);step('Retreat to the service tunnel')}
  else step('Follow the dry service tunnel')
  step('Copy the regulating diagram');step('Crawl through the service bypass')
@@ -52,7 +52,7 @@ export function slicePreset(preset:'start'|'village'|'warden'|'complete'|'failur
  step('Inspect the sentinel’s control plaque');step('Drain the sentinel’s pressure core');step('Recover the calibration seal')
  step('Use the survey sketch to locate the alcove');step('Enter the concealed alcove')
  s=inventoryAction(s,{kind:'search',container:'archiveSecret'},()=>1);s=inventoryAction(s,{kind:'take',container:'archiveSecret',item:'Engineer’s brooch'})
- step('Return to the regulating chamber');step('Take the emergency exit to the entrance');step('Leave the archive');step('Return to Alderbridge from the floodway');step('Visit the steward');step('Deliver the calibration seal');step('Collect the floodgate payment')
+ step('Return to the regulating chamber');step('Take the emergency exit to the entrance');step('Leave the archive');step('Return to Riverwood from the floodway');step('Visit the mill foreman');step('Deliver the calibration seal');step('Collect the floodgate payment')
  return s
 }
 export function FirstJourneyLab(){

@@ -92,7 +92,7 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 
 
 ## M8 narrative policy
-- Alderbridge is an original village with eight new connected scenes and five named NPCs. Its grain contract supports persuasion, a paid toll, stealth, evidence, latch repair or intimidation. No class is required. The village can be explored before accepting the quest.
+- Riverwood is an original village with eight new connected scenes and five named NPCs. Its grain contract supports persuasion, a paid toll, stealth, evidence, latch repair or intimidation. No class is required. The village can be explored before accepting the quest.
 - World flags change available options, NPC trust is bounded from −3 to +3 and contributes a named modifier to social checks, and each one-time check is recorded. Failure leaves alternative routes open. A completed contract awards 20 coins once; price traits affect paid services, not authored rewards.
 - Version 9 saves migrate older worlds with neutral quest state. The adventure lab uses real transitions and fixed or random dice, including failure and claim-ready presets. Combat and item inventory remain future milestones.
 
@@ -128,16 +128,19 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 - Save schema 12 persists active encounters, positions, resources, initiative, action state and loot; v11 inventory is retained. Combat lab tests weapon choices and deterministic/random dice without altering story saves.
 
 
-## M12 Silt Archive
-- An original eight-scene dungeon connected to Alderbridge. Ilen offers 35 coins for a calibration seal. Independent exploration can precede the contract and the existing courier quest remains independent.
+## M12 Bleak Falls survey ruin
+- An original eight-scene dungeon connected to Riverwood. Ilen offers 35 coins for a calibration seal. Independent exploration can precede the contract and the existing courier quest remains independent.
 - Inspection corridor supports discovery/disarm, a slow safe crossing, or taking damage from a triggered trap. Scavenger hall permits negotiation, toll, stealth, tactical confrontation with a village scout, and a longer service bypass. Failed rolls never remove every route. The ruin tactical board is now an actual encounter; withdrawal at B6 locks the fight but leaves the bypass accessible.
 - A regulating-wheel puzzle uses an environmental clue (intake → reservoir → outlet), with wrong sequences and a smithing alternative. The vault has a real protected calibration seal and a secret coffer discoverable with a check or survey sketch. Loot caches have guaranteed contents plus trait-adjusted random loot.
 - Deliver the seal to the steward and collect the 35-coin reward once. Quest items cannot be sold or discarded, carrying capacity still applies, and save validation checks ownership against quest state.
 - Archive lab provides seven deterministic scenarios constructed via real narrative actions; combat and inventory reuse authoritative engine transitions. Save schema 13 retains v12 inventory and active encounters.
 
 ## M12.1 First Journey — playable vertical slice
-- Original route: detention and hearing → garrison evacuation → woodland → Alderbridge → floodgate contract → Silt Archive → deliver the seal and collect payment. The disaster now motivates the contract; the steward recognizes the player's report. The village remains available as a preparation hub and independent side quest.
+- Original route: detention and hearing → garrison evacuation → woodland → Riverwood → floodgate contract → Bleak Falls survey ruin → deliver the seal and collect payment. The disaster now motivates the contract; the steward recognizes the player's report. The village remains available as a preparation hub and independent side quest.
 - Progress indicator and final route summary reflect persistent story flags, not scripted checkpoints. Rescue, supplies, escape path, negotiations, trap, puzzle, secret loot and final confrontation have separate outcomes.
 - The regulating chamber now contains a bronze sentinel and relay automaton in a distinct 10 × 8 tactical encounter. Inspect the plaque and safely drain the core, disrupt the arcane relay with a check, or fight for mechanical loot. Withdrawal leaves a noncombat solution available. The seal requires neutralizing the sentinel; old recovered saves remain valid.
 - First Journey laboratory loads five checkpoints from actual gameplay transitions, including a complete route with failed checks. It runs the same narrative, inventory, combat and dice engine without overwriting the player's campaign. Save schema 14 migrates v13.
 - Scope: first complete original narrative adventure, not a reproduction of an existing game's opening or dungeon. Future milestones improve presentation, party recruitment, learned magic and survival.
+
+## M12.2 — Campaign setting correction
+The first journey is an original tabletop-style adventure in the Helgen / Riverwood / Bleak Falls region. The unusual storm, detention hearing, mill repairs and buried survey chamber are new incidents and encounters, not a reproduction of the original game’s opening or barrow layout. The campaign remains branching and independent of the original main quest. Existing scene IDs, NPC IDs, save schema and quest state are retained.
