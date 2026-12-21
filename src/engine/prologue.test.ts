@@ -21,7 +21,26 @@ describe('branching prologue',()=>{
    expect(step(escaped,'Head toward Whiterun').scene).toBe('whiterunRoad')
   }
  })
- it('starts in detention and can leave with legally cleared papers',()=>{let s=prologuePreset('holding');expect(s.scene).toBe('holding');s=step(s,'Ask the guard why you were detained');s=step(s,'Attend the hearing');s=step(s,'Explain your origin and ask for release');expect(s.world.flags).toContain('clearedPapers');expect(s.rolls.at(-1)?.check.request.modifiers).toContainEqual({label:'NPC trust',value:1});s=step(s,'Join Elric’s organized evacuation');expect(s.scene).toBe('woodland');expect(step(s,'Follow the river to Riverwood').scene).toBe('village')})
+ it('each escape route offers different aid and arrival testimony once without forcing a faction',()=>{
+  for(const [preset,check,claim,item,report] of [
+   ['imperial','Request medical supplies from the Imperial patrol','Collect the patrol’s bandages','Bandages','Report what the Imperial patrol saw'],
+   ['stormcloak','Help the rebel scouts identify a safe trail','Collect the scouts’ rations','Travel rations','Warn the villagers about the roads without naming the scouts'],
+   ['independent','Search for edible supplies in the woods','Pack the gathered food','Travel rations','Give your own account of the escape']
+  ] as const){
+   const initial=prologuePreset(preset),checked=step(initial,check)
+   expect(checked.world.flags).toContain('roadAidEarned')
+   const before=checked.inventory.items[item]??0,claimed=step(checked,claim)
+   expect(claimed.inventory.items[item]).toBe(before+1)
+   expect(()=>step(claimed,claim)).toThrow()
+   const village=step(claimed,'Follow the river to Riverwood'),reported=step(village,report)
+   expect(reported.world.flags).toContain('arrivalAccount')
+   expect(reported.world.trust.ilen).toBe(village.world.trust.ilen+1)
+   expect(()=>step(reported,report)).toThrow()
+   const failed=step(initial,check,1);expect(failed.world.flags).not.toContain('roadAidEarned')
+   expect(step(failed,'Follow the river to Riverwood').scene).toBe('village')
+  }
+ })
+ it('starts in detention and can leave with legally cleared papers',()=>{let s=prologuePreset('holding');expect(s.scene).toBe('holding');s=step(s,'Ask the guard why you were detained');s=step(s,'Attend the hearing');s=step(s,'Explain your origin and ask for release');expect(s.world.flags).toContain('clearedPapers');expect(s.rolls.at(-1)?.check.request.modifiers).toContainEqual({label:'NPC trust',value:1});s=step(s,'Join the organized Imperial evacuation');expect(s.scene).toBe('woodland');expect(step(s,'Follow the river to Riverwood').scene).toBe('village')})
  it('a failed hearing and bridge never end the journey',()=>{const s=prologuePreset('bridge');expect(s.scene).toBe('courtyard');expect(s.world.flags).not.toContain('clearedPapers');expect(s.character.resources.health.current).toBeLessThan(s.character.resources.health.max);expect(step(s,'Take the long maintenance road').scene).toBe('woodland')})
  it('can obtain the key and escape through the channel',()=>{const s=step(prologuePreset('channel'),'Unlock the service gate with the maintenance key');expect(s.world.flags).toContain('escapedWater')})
  it('can free hands and avoid the hearing',()=>{let s=prologuePreset('holding');s=step(s,'Try to free yourself from the restraint');s=step(s,'Investigate the shaking walls');expect(s.scene).toBe('courtyard');expect(s.world.flags).toContain('freedHands')})

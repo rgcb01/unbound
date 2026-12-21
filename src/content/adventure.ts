@@ -2,7 +2,7 @@ import type {Action,Consequence,SceneId} from '../engine/session'
 import type {Scene} from './demo'
 import type {World,Flag,Resolution} from '../engine/world'
 import type {SkillId} from '../engine/character'
-type Here=Exclude<SceneId,import('./archive').ArchiveScene|'crossroads'|'shelter'|'ridge'|'holding'|'hearing'|'courtyard'|'infirmary'|'supply'|'sluice'|'watchtower'|'woodland'>
+type Here=Exclude<SceneId,import('./archive').ArchiveScene|'crossroads'|'shelter'|'ridge'|'holding'|'hearing'|'courtyard'|'infirmary'|'supply'|'sluice'|'watchtower'|'woodland'|'falkreathRoad'|'whiterunRoad'>
 const go=(destination:SceneId,label:string,minutes=5):Action=>({destination,label,minutes,entry:label,activities:['travel']})
 const act=(destination:SceneId,label:string,entry:string,extra:Partial<Action>={}):Action=>({destination,label,entry,minutes:5,...extra})
 const free={resolved:false} as const
@@ -13,6 +13,10 @@ function test(here:Here,label:string,id:string,skillId:SkillId,dc:number,success
 }
 const scenesData:Record<Here,Scene>={
  village:{title:'Riverwood',text:'Riverwood lies along the White River, below the wooded slopes of the mountain. The lumber mill is quiet; villagers gather near the foreman’s door.',describe:w=>w.resolution?'The courier has returned. Life is slowly returning to the mill.':'The mill is quiet. A notice asks for help with a missing grain delivery.',actions:[
+  act('village','Report what the Imperial patrol saw','You pass along the sightings reported by the Imperial soldiers. The villagers appreciate the warning.',{condition:{all:['choseImperial'],none:['arrivalAccount']},world:{flags:['arrivalAccount'],trust:{ilen:1}}}),
+  act('village','Warn the villagers about the roads without naming the scouts','You warn the villagers of danger without revealing the rebel scouts’ route.',{condition:{all:['choseStormcloak'],none:['arrivalAccount']},world:{flags:['arrivalAccount'],trust:{ilen:1}}}),
+  act('village','Give your own account of the escape','You describe what you saw as an independent traveler, without pledging either side.',{condition:{any:['escapedRoad','escapedTower','escapedWater'],none:['choseImperial','choseStormcloak','arrivalAccount']},world:{flags:['arrivalAccount'],trust:{ilen:1}}}),
+  act('village','Accept supplies from the grateful survivors','Word of your rescue has reached Riverwood. A survivor’s family offers bandages in thanks.',{condition:{all:['rescuedWorker'],none:['rescueThanks']},grantItem:'Bandages',world:{flags:['rescueThanks'],trust:{ilen:1}}}),
   go('steward','Visit the mill foreman'),go('archiveTrail','Follow the old floodway trail',20),go('inn','Enter the Copper Kettle inn'),go('smithy','Visit the smithy'),go('eastRoad','Follow the east road',15),go('crossroads','Leave for the crossroads',20)]},
  steward:{title:'Mill foreman’s house',speaker:'Ilen · mill foreman',text:'“A village has to eat. Our courier Ren has not returned with the grain.”',describe:w=>w.quest==='completed'?'“You have done Riverwood a service. The mill is running again.”':w.resolution?'“Ren is safe. Come, let us settle the contract.”':w.quest==='accepted'?'“The old tollhouse is east of here. Please bring Ren home.”':'“Ren never arrived with our grain. I can offer twenty coins for a safe return.”',actions:[
   act('steward','Ask about the missing grain','Ilen offers a contract: recover the courier and grain.',{condition:{stages:['unknown']},world:{quest:'offered'}}),

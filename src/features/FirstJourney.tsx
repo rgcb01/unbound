@@ -32,7 +32,7 @@ export function slicePreset(preset:'start'|'village'|'warden'|'complete'|'failur
  const step=(label:string,face=20)=>{const a=scenes[s.scene].actions.find(x=>x.label===label);if(!a)throw Error('Missing journey action '+label);s=applyAction(s,a,()=>face)}
  if(preset==='start')return s
  const fail=preset==='failure'
- step('Help Mara with her injured hand');step('Attend the hearing');step('Explain your origin and ask for release',fail?1:20)
+ step('Help the injured traveler');step('Attend the hearing');step('Explain your origin and ask for release',fail?1:20)
  if(fail)step('Cross the unstable main bridge',1)
  step('Search the infirmary for survivors');step('Fetch the evacuation crew');step('Search the supply room')
  s=inventoryAction(s,{kind:'search',container:'garrison'},()=>1);s=inventoryAction(s,{kind:'take',container:'garrison',item:'Iron dagger'});s=inventoryAction(s,{kind:'equip',item:'Iron dagger'})
