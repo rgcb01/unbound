@@ -22,7 +22,7 @@ export function JourneyProgress({session:s}:{session:Session}){
 export function JourneySummary({session:s}:{session:Session}){
  const f=s.world.flags
  if(!journeyProgress(s).complete||s.scene!=='steward')return null
- const route=f.includes('escapedWater')?'Maintenance channel':f.includes('escapedTower')?'Signal tower':f.includes('escapedRoad')?'Maintenance road or bridge':'Free start'
+ const route=f.includes('choseImperial')?'Imperial patrol':f.includes('choseStormcloak')?'Stormcloak trail':f.includes('choseIndependent')?'Independent escape':f.includes('escapedWater')?'Maintenance channel':f.includes('escapedTower')?'Signal tower':f.includes('escapedRoad')?'Maintenance road or bridge':'Free start'
  const guard=f.includes('archiveGuardDefeated')?'Defeated':f.includes('archiveGuardParley')?'Negotiated':f.includes('archiveGuardSneak')?'Bypassed':'Unrecorded'
  const warden=f.includes('wardenDefeated')?'Defeated':f.includes('wardenDormant')?'Powered down':'Earlier archive exploration'
  return <section className="journey-summary" aria-label="First journey completed"><h2>First journey complete</h2><p>The calibration seal has been returned, and Riverwood can restore its floodgate. Your story continues.</p><dl><div><dt>Escape route</dt><dd>{route}</dd></div><div><dt>Survivor rescued</dt><dd>{f.includes('rescuedWorker')?'Yes':'No'}</dd></div><div><dt>Archive scavengers</dt><dd>{guard}</dd></div><div><dt>Bronze sentinel</dt><dd>{warden}</dd></div><div><dt>Secret alcove</dt><dd>{f.includes('archiveSecret')?'Discovered':'Not discovered'}</dd></div><div><dt>Contract reward</dt><dd>35 coins</dd></div></dl></section>
@@ -32,7 +32,7 @@ export function slicePreset(preset:'start'|'village'|'warden'|'complete'|'failur
  const step=(label:string,face=20)=>{const a=scenes[s.scene].actions.find(x=>x.label===label);if(!a)throw Error('Missing journey action '+label);s=applyAction(s,a,()=>face)}
  if(preset==='start')return s
  const fail=preset==='failure'
- step('Help Mara with her injured hand');step('Attend the hearing');step('Explain your origin and ask for release',fail?1:20)
+ step('Help the injured traveler');step('Attend the hearing');step('Explain your origin and ask for release',fail?1:20)
  if(fail)step('Cross the unstable main bridge',1)
  step('Search the infirmary for survivors');step('Fetch the evacuation crew');step('Search the supply room')
  s=inventoryAction(s,{kind:'search',container:'garrison'},()=>1);s=inventoryAction(s,{kind:'take',container:'garrison',item:'Iron dagger'});s=inventoryAction(s,{kind:'equip',item:'Iron dagger'})

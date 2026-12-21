@@ -144,3 +144,8 @@ Traits can confer benefits and costs (e.g. extra carrying capacity in exchange f
 
 ## M12.2 — Campaign setting correction
 The first journey is an original tabletop-style adventure in the Helgen / Riverwood / Bleak Falls region. The unusual storm, detention hearing, mill repairs and buried survey chamber are new incidents and encounters, not a reproduction of the original game’s opening or barrow layout. The campaign remains branching and independent of the original main quest. Existing scene IDs, NPC IDs, save schema and quest state are retained.
+
+## M12.3 — Helgen and origins
+Recognizable ancestry and regional terminology is shown at character creation while internal IDs and original dice balance remain stable. Ten regions, twelve backgrounds and fifteen professions are independent. In Helgen an original detention incident offers a background-specific approach, independent escape, and routes seeking Imperial or Stormcloak patrols. The roads toward Falkreath and Whiterun are explorable stopping points, not full settlements yet. No original game dialogue, levels or character assets are reproduced. Prologue lab includes all three escape-alignment presets.
+
+Helgen route outcomes: distinct optional D20 aid checks (Imperial speech, Stormcloak scouting, independent foraging), one-time physical supplies and separate Riverwood arrival accounts. Rescued survivors grant a one-time thank-you. All checks permit travel on failure and none compels faction allegiance. Internal identifiers preserve existing save compatibility.

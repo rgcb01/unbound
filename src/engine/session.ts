@@ -1,7 +1,7 @@
 import {performCheck,type CheckRequest,type CheckResult,type Outcome,type RandomSource} from './dice'
 import {createCharacter,activateCelestial,attuneCharacter,changeCoins,applyDamage,adjustResources,resourceBlock,withSkillModifier,experienceForOutcome,gainSkillXp,type Character,type SkillId,type ResourceChanges} from './character'
 import {contextualCheck,hasCapability,type HeritageId,type CheckContext,type Capability,type DamageType} from './ancestry'
-import {LEGACY_BACKGROUND,ORIGIN_DATA,backgroundCheck,type Background,type ProfessionId,type OriginId} from './background'
+import {LEGACY_BACKGROUND,ORIGIN_DATA,REGION_DATA,backgroundCheck,type Background,type ProfessionId,type OriginId} from './background'
 import {traitCheck,timeContext,adjustedTravelTime,adjustedCosts,adjustedRecovery,adjustedPrice,type TraitId,type TraitContext,type Activity} from './traits'
 import {applyDeed,rewardUsed,religiousCheck,convertFaith,DEITIES,DEED_LABELS,type Deed,type FaithId} from './religion'
 import {signCheck,SIGNS,type SignId} from './constellation'
@@ -9,7 +9,7 @@ import {createWorld,changeWorld,matchesWorld,type World,type WorldCondition,type
 import {newInventory,openCache,takeLoot,equip,removeItem,trade,useItem,addItem,ITEMS,CONTAINERS,type Inventory,type ContainerId,type ShopId} from './inventory'
 import {createBattle,battleAction,type Combat,type CombatAction} from '../tactical/combat'
 export const SAVE_VERSION = 14
-export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland','archiveTrail','archiveEntry','archiveTrap','archiveHall','archiveTunnel','archiveDoor','archiveVault','archiveSecret'] as const
+export const SCENE_IDS=['crossroads','shelter','ridge','village','steward','inn','smithy','eastRoad','tollhouse','keeper','store','holding','hearing','courtyard','infirmary','supply','sluice','watchtower','woodland','falkreathRoad','whiterunRoad','archiveTrail','archiveEntry','archiveTrap','archiveHall','archiveTunnel','archiveDoor','archiveVault','archiveSecret'] as const
 export type SceneId=typeof SCENE_IDS[number]
 export interface RollRecord {
   readonly actionId:string;readonly actor:string;readonly minute:number;readonly check:CheckResult
@@ -36,7 +36,7 @@ export function newSession(name: string,heritage:HeritageId='unbound',background
   if (!trimmed || trimmed.length > 48) throw new Error('Enter a name between 1 and 48 characters.')
   const character=createCharacter(heritage,background,traits,deity,sign)
   const origin=ORIGIN_DATA[background.origin]
-  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?'You have been detained at a garrison at Helgen while your travel papers are checked.':origin.intro],rolls:[],character,world:createWorld(),inventory:newInventory(background)}
+  return {version:SAVE_VERSION,name:trimmed,minute:480,scene:start==='prologue'?'holding':origin.scene,journal:[start==='prologue'?`You have been detained at Helgen while the guards check your travel papers. Your background: ${origin.name}; region of origin: ${REGION_DATA[background.region].name}. ${origin.description}`:origin.intro],rolls:[],character,world:createWorld(),inventory:newInventory(background)}
 }
 export function isAvailable(session:Session,action:Action):boolean {
   return !session.combat&&(!action.requiresItem||!!session.inventory.items[action.requiresItem])&&(!action.from||session.scene===action.from)&&matchesWorld(session.world,action.condition)&&(!action.requiresFaith||session.character.faith.deity!=='none')&&(!action.requiresProfession||session.character.background.profession===action.requiresProfession)&&(!action.requiresOrigin||session.character.background.origin===action.requiresOrigin)&&(!action.requires||hasCapability(session.character.heritage,action.requires))&&(!action.check||!session.rolls.some(r=>r.actionId===action.check?.id))
